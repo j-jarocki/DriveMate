@@ -8,7 +8,11 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.widget.*
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -18,7 +22,6 @@ import com.example.drivemate.data.CarDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.*
 
 class DriveActivity : AppCompatActivity() {
 
@@ -31,10 +34,43 @@ class DriveActivity : AppCompatActivity() {
     private lateinit var kmLeftText: TextView
     private var carsList: List<Car> = emptyList()
 
-    private val distanceReceiver = object : BroadcastReceiver() {
+    private val driveReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            updateDistanceText()
-            updateTelematicsUI()
+            when (intent?.action) {
+                DriveService.ACTION_UPDATE_DISTANCE -> {
+                    updateDistanceText()
+                    updateTelematicsUI()
+                }
+
+                DriveService.ACTION_TRIP_FINISHED -> {
+                    val finalDistance = intent.getDoubleExtra(
+                        DriveService.EXTRA_FINAL_DISTANCE,
+                        DriveSession.totalDistance
+                    )
+                    val carUpdated = intent.getBooleanExtra(DriveService.EXTRA_CAR_UPDATED, false)
+
+                    DriveSession.totalDistance = finalDistance
+                    DriveSession.isDriving = false
+                    DriveSession.isStopping = false
+                    renderDrivingControls()
+                    updateDistanceText()
+                    updateTelematicsUI()
+                    loadCars()
+
+                    Toast.makeText(
+                        this@DriveActivity,
+                        getString(R.string.driven_total, finalDistance),
+                        Toast.LENGTH_LONG
+                    ).show()
+                    if (!carUpdated) {
+                        Toast.makeText(
+                            this@DriveActivity,
+                            getString(R.string.trip_car_update_failed),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
         }
     }
 
@@ -50,60 +86,75 @@ class DriveActivity : AppCompatActivity() {
         rankText = findViewById(R.id.rankTextView)
         kmLeftText = findViewById(R.id.kmLeftTextView)
 
-        loadCars()
-
-        if (DriveSession.isDriving) {
-            startButton.isEnabled = false
-            stopButton.isEnabled = true
-            carSpinner.isEnabled = false
-        } else {
-            stopButton.isEnabled = false
-        }
-
-        updateDistanceText()
-        updateTelematicsUI()
-
         startButton.setOnClickListener {
-            if (checkPermissions()) {
-                val selectedCar = carsList.getOrNull(carSpinner.selectedItemPosition)
-                if (selectedCar != null) {
-                    startDriving(selectedCar)
-                } else {
-                    Toast.makeText(this, getString(R.string.choose_car), Toast.LENGTH_SHORT).show()
-                }
-            } else {
+            if (!checkPermissions()) {
                 requestPermissions()
+                return@setOnClickListener
+            }
+
+            val selectedCar = carsList.getOrNull(carSpinner.selectedItemPosition)
+            if (selectedCar == null) {
+                Toast.makeText(this, getString(R.string.choose_car), Toast.LENGTH_SHORT).show()
+            } else {
+                startDriving(selectedCar)
             }
         }
 
         stopButton.setOnClickListener { stopDriving() }
-    }
 
-    override fun onResume() {
-        super.onResume()
-        LocalBroadcastManager.getInstance(this).registerReceiver(distanceReceiver, IntentFilter("UPDATE_DISTANCE"))
+        loadCars()
+        renderDrivingControls()
         updateDistanceText()
         updateTelematicsUI()
     }
 
+    override fun onResume() {
+        super.onResume()
+        val filter = IntentFilter().apply {
+            addAction(DriveService.ACTION_UPDATE_DISTANCE)
+            addAction(DriveService.ACTION_TRIP_FINISHED)
+        }
+        LocalBroadcastManager.getInstance(this).registerReceiver(driveReceiver, filter)
+
+        // Also repairs the screen state if the Activity was paused while the service finished.
+        renderDrivingControls()
+        updateDistanceText()
+        updateTelematicsUI()
+        loadCars()
+    }
+
     override fun onPause() {
+        LocalBroadcastManager.getInstance(this).unregisterReceiver(driveReceiver)
         super.onPause()
-        LocalBroadcastManager.getInstance(this).unregisterReceiver(distanceReceiver)
     }
 
     private fun loadCars() {
         lifecycleScope.launch {
-            carsList = withContext(Dispatchers.IO) { db.carDao().getAllCars() }
-            val names = carsList.map { it.name }
-            val adapter = ArrayAdapter(this@DriveActivity, android.R.layout.simple_spinner_item, names)
+            val loadedCars = withContext(Dispatchers.IO) { db.carDao().getAllCars() }
+            carsList = loadedCars
+
+            val adapter = ArrayAdapter(
+                this@DriveActivity,
+                android.R.layout.simple_spinner_item,
+                carsList.map { it.name }
+            )
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             carSpinner.adapter = adapter
 
-            if (DriveSession.isDriving && DriveSession.selectedCarId != -1) {
-                val index = carsList.indexOfFirst { it.id == DriveSession.selectedCarId }
-                if (index != -1) carSpinner.setSelection(index)
+            if (DriveSession.selectedCarId != -1) {
+                val selectedIndex = carsList.indexOfFirst { it.id == DriveSession.selectedCarId }
+                if (selectedIndex >= 0) carSpinner.setSelection(selectedIndex)
             }
+            renderDrivingControls()
         }
+    }
+
+    private fun renderDrivingControls() {
+        val active = DriveSession.isDriving
+        val stopping = DriveSession.isStopping
+        startButton.isEnabled = !active
+        stopButton.isEnabled = active && !stopping
+        carSpinner.isEnabled = !active
     }
 
     private fun updateDistanceText() {
@@ -118,10 +169,10 @@ class DriveActivity : AppCompatActivity() {
         val resId = resources.getIdentifier(rankKey, "string", packageName)
         val resolvedRank = if (resId != 0) getString(resId) else getString(R.string.stats_rank_none)
 
-        if (totalKm >= 5.0f) {
-            rankText.text = getString(R.string.driver_rank_label, resolvedRank)
+        rankText.text = if (totalKm >= 5.0f) {
+            getString(R.string.driver_rank_label, resolvedRank)
         } else {
-            rankText.text = getString(R.string.driver_rank_label_empty)
+            getString(R.string.driver_rank_label_empty)
         }
 
         val progressText = when {
@@ -135,65 +186,87 @@ class DriveActivity : AppCompatActivity() {
     }
 
     private fun startDriving(car: Car) {
-        val prefs = getSharedPreferences("app_stats", Context.MODE_PRIVATE)
-        prefs.edit().putFloat("current_trip_km", 0f).apply()
+        val preferencesSaved = getSharedPreferences("app_stats", Context.MODE_PRIVATE)
+            .edit()
+            .putFloat("current_trip_km", 0f)
+            .commit()
+
+        if (!preferencesSaved) {
+            Toast.makeText(this, getString(R.string.trip_start_failed), Toast.LENGTH_LONG).show()
+            return
+        }
 
         DriveSession.isDriving = true
+        DriveSession.isStopping = false
         DriveSession.totalDistance = 0.0
         DriveSession.selectedCarId = car.id
+        DriveSession.maxSpeed = 0f
 
-        startButton.isEnabled = false
-        stopButton.isEnabled = true
-        carSpinner.isEnabled = false
+        renderDrivingControls()
         updateDistanceText()
 
-        val intent = Intent(this, DriveService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
+        try {
+            val serviceIntent = Intent(this, DriveService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ContextCompat.startForegroundService(this, serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+        } catch (error: Exception) {
+            DriveSession.isDriving = false
+            DriveSession.isStopping = false
+            renderDrivingControls()
+            Toast.makeText(this, getString(R.string.trip_start_failed), Toast.LENGTH_LONG).show()
         }
     }
 
+    /** Activity only requests a stop. The Service owns final distance, Room update and statistics. */
     private fun stopDriving() {
-        DriveSession.isDriving = false
+        if (!DriveSession.isDriving || DriveSession.isStopping) return
 
-        val intent = Intent(this, DriveService::class.java).apply { action = "STOP_DRIVE" }
-        startService(intent)
+        DriveSession.isStopping = true
+        renderDrivingControls()
 
-        val selectedCar = carsList.firstOrNull { it.id == DriveSession.selectedCarId }
-        selectedCar?.let { car ->
-            car.mileage += DriveSession.totalDistance
-            lifecycleScope.launch(Dispatchers.IO) {
-                db.carDao().update(car)
-                withContext(Dispatchers.Main) {
-                    loadCars()
+        try {
+            startService(
+                Intent(this, DriveService::class.java).apply {
+                    action = DriveService.ACTION_STOP_DRIVE
                 }
-            }
+            )
+        } catch (error: Exception) {
+            DriveSession.isStopping = false
+            renderDrivingControls()
+            Toast.makeText(this, getString(R.string.trip_stop_failed), Toast.LENGTH_LONG).show()
         }
-
-        startButton.isEnabled = true
-        stopButton.isEnabled = false
-        carSpinner.isEnabled = true
-        Toast.makeText(this, getString(R.string.driven_total, DriveSession.totalDistance), Toast.LENGTH_LONG).show()
-        DriveSession.totalDistance = 0.0
-        updateDistanceText()
-        updateTelematicsUI()
     }
 
     private fun checkPermissions(): Boolean {
-        val fineLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val postNotif = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        } else true
-        return fineLocation && postNotif
+        val fineLocationGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val notificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+
+        return fineLocationGranted && notificationsGranted
     }
 
     private fun requestPermissions() {
-        val perms = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        val permissions = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        ActivityCompat.requestPermissions(this, perms.toTypedArray(), 100)
+        ActivityCompat.requestPermissions(this, permissions.toTypedArray(), REQUEST_PERMISSIONS)
+    }
+
+    companion object {
+        private const val REQUEST_PERMISSIONS = 100
     }
 }

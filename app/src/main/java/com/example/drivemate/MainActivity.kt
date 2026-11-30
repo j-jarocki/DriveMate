@@ -15,6 +15,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnStartDrive).setOnClickListener { startActivity(Intent(this, DriveActivity::class.java)) }
         findViewById<Button>(R.id.btnGarage).setOnClickListener { startActivity(Intent(this, GarageActivity::class.java)) }
         findViewById<Button>(R.id.btnClicker).setOnClickListener { startActivity(Intent(this, ClickerActivity::class.java)) }
+        findViewById<Button>(R.id.btnWeatherAdvisor).setOnClickListener { startActivity(Intent(this, com.example.drivemate.ai.WeatherAdvisorActivity::class.java)) }
         findViewById<Button>(R.id.btnSettings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
 
         val statsBtn = findViewById<Button>(R.id.btnStats)

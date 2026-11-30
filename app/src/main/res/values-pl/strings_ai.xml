@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_assistant">Asystent pogodowy</string>
+    <string name="ai_ask">Sprawdź warunki na drodze</string>
+    <string name="ai_question_hint">Pytanie (opcjonalnie, np. czy bezpiecznie jechać?)</string>
+    <string name="ai_need_location">Wymagane uprawnienie do lokalizacji.</string>
+    <string name="ai_no_location">Nie udało się ustalić lokalizacji.</string>
+    <string name="ai_network_error">Brak połączenia z serwerem. Sprawdź internet.</string>
+    <string name="ai_no_forecast">Brak aktualnej prognozy.</string>
+</resources>

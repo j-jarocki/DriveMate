@@ -1,0 +1,55 @@
+package com.example.drivemate.ai
+
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Konfiguracja backendu. Emulator Androida widzi komputer hosta pod 10.0.2.2. Na produkcji użyj HTTPS. */
+object AiConfig {
+    const val BASE_URL = "http://10.0.2.2:8000"
+    const val API_KEY = "" // opcjonalnie; nie traktuj jako sekretu (jest w APK)
+}
+
+data class RoadWarning(val code: String, val severity: String, val hourOffset: Int, val message: String, val advice: String)
+
+data class AiAnswer(val answer: String, val warnings: List<RoadWarning>, val source: String, val weatherOk: Boolean)
+
+/** Prosty klient REST bez dodatkowych zależności (HttpURLConnection + org.json). Wołać z Dispatchers.IO. */
+object AiApi {
+    fun ask(latitude: Double, longitude: Double, question: String, hours: Int = 3): AiAnswer {
+        val body = JSONObject()
+            .put("latitude", latitude).put("longitude", longitude)
+            .put("question", question).put("hours", hours).toString()
+        val conn = (URL("${AiConfig.BASE_URL}/ask").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 8000
+            readTimeout = 20000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (AiConfig.API_KEY.isNotEmpty()) setRequestProperty("X-API-Key", AiConfig.API_KEY)
+        }
+        try {
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw java.io.IOException("HTTP $code")
+            return parse(text)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    fun parse(json: String): AiAnswer {
+        val o = JSONObject(json)
+        val arr = o.optJSONArray("warnings")
+        val warnings = buildList {
+            if (arr != null) for (i in 0 until arr.length()) {
+                val w = arr.getJSONObject(i)
+                add(RoadWarning(w.getString("code"), w.getString("severity"), w.optInt("hour_offset"),
+                    w.getString("message"), w.optString("advice")))
+            }
+        }
+        return AiAnswer(o.getString("answer"), warnings, o.optString("source", "rules"), o.optBoolean("weather_ok", false))
+    }
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trip_car_update_failed">Przejazd zakończony, ale nie udało się zaktualizować przebiegu samochodu. Sprawdź dane auta.</string>
+    <string name="trip_start_failed">Nie udało się rozpocząć śledzenia przejazdu. Spróbuj ponownie.</string>
+    <string name="trip_stop_failed">Nie udało się zatrzymać śledzenia przejazdu. Spróbuj ponownie.</string>
+</resources>

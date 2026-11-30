@@ -95,8 +95,10 @@ class CarDetailActivity : AppCompatActivity() {
 
     private fun loadCar() {
         lifecycleScope.launch {
-            val cars = withContext(Dispatchers.IO) { db.carDao().getAllCars() }
-            car = cars.first { it.id == carId }
+            // FIX: first{} rzucał NoSuchElementException dla usuniętego/nieistniejącego auta
+            val loaded = withContext(Dispatchers.IO) { db.carDao().getCarById(carId) }
+            if (loaded == null) { finish(); return@launch }
+            car = loaded
 
             nameEdit.setText(car.name)
             mileageEdit.setText(car.mileage.toString())
@@ -115,6 +117,7 @@ class CarDetailActivity : AppCompatActivity() {
     }
 
     private fun saveCar() {
+        if (!::car.isInitialized) return // FIX: zapis przed załadowaniem auta
         val name = nameEdit.text.toString()
         val mileage = mileageEdit.text.toString().toDoubleOrNull()
         val oilChange = oilChangeMileageEdit.text.toString().toDoubleOrNull()

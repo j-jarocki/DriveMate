@@ -1,0 +1,143 @@
+diff -ruN a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+--- a/app/src/main/AndroidManifest.xml	2026-11-17 20:43:34.691727040 +0000
++++ b/app/src/main/AndroidManifest.xml	2026-11-17 20:43:34.714460357 +0000
+@@ -4,7 +4,6 @@
+ 
+     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+ 
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+diff -ruN a/app/src/main/java/com/example/drivemate/CarDetailActivity.kt b/app/src/main/java/com/example/drivemate/CarDetailActivity.kt
+--- a/app/src/main/java/com/example/drivemate/CarDetailActivity.kt	2026-11-17 20:43:34.691858748 +0000
++++ b/app/src/main/java/com/example/drivemate/CarDetailActivity.kt	2026-11-17 20:43:34.714392003 +0000
+@@ -95,8 +95,10 @@
+ 
+     private fun loadCar() {
+         lifecycleScope.launch {
+-            val cars = withContext(Dispatchers.IO) { db.carDao().getAllCars() }
+-            car = cars.first { it.id == carId }
++            // FIX: first{} rzucał NoSuchElementException dla usuniętego/nieistniejącego auta
++            val loaded = withContext(Dispatchers.IO) { db.carDao().getCarById(carId) }
++            if (loaded == null) { finish(); return@launch }
++            car = loaded
+ 
+             nameEdit.setText(car.name)
+             mileageEdit.setText(car.mileage.toString())
+@@ -115,6 +117,7 @@
+     }
+ 
+     private fun saveCar() {
++        if (!::car.isInitialized) return // FIX: zapis przed załadowaniem auta
+         val name = nameEdit.text.toString()
+         val mileage = mileageEdit.text.toString().toDoubleOrNull()
+         val oilChange = oilChangeMileageEdit.text.toString().toDoubleOrNull()
+diff -ruN a/app/src/main/java/com/example/drivemate/DriveActivity.kt b/app/src/main/java/com/example/drivemate/DriveActivity.kt
+--- a/app/src/main/java/com/example/drivemate/DriveActivity.kt	2026-11-17 20:43:34.691886591 +0000
++++ b/app/src/main/java/com/example/drivemate/DriveActivity.kt	2026-11-17 20:43:34.714170038 +0000
+@@ -141,6 +141,7 @@
+         DriveSession.isDriving = true
+         DriveSession.totalDistance = 0.0
+         DriveSession.selectedCarId = car.id
++        DriveSession.maxSpeed = 0f // FIX: vmax nie był zerowany między przejazdami
+ 
+         startButton.isEnabled = false
+         stopButton.isEnabled = true
+diff -ruN a/app/src/main/java/com/example/drivemate/DriveService.kt b/app/src/main/java/com/example/drivemate/DriveService.kt
+--- a/app/src/main/java/com/example/drivemate/DriveService.kt	2026-11-17 20:43:34.691897887 +0000
++++ b/app/src/main/java/com/example/drivemate/DriveService.kt	2026-11-17 20:43:49.463504159 +0000
+@@ -28,12 +28,12 @@
+ 
+ class DriveService : Service(), SensorEventListener {
+     private lateinit var fusedLocationClient: FusedLocationProviderClient
+-    private lateinit var locationCallback: LocationCallback
+     private var lastLocation: Location? = null
+     private lateinit var sensorManager: SensorManager
+     private var accelSensor: Sensor? = null
+ 
+     private var penalties = 0
++    private var locationCallback: LocationCallback? = null
+     private var lastPenaltyTime = 0L
+ 
+     override fun onCreate() {
+@@ -45,6 +45,18 @@
+         createNotificationChannel()
+     }
+ 
++    override fun onDestroy() {
++        // FIX: wcześniej listener sensora i aktualizacje lokalizacji nie były nigdy zwalniane
++        sensorManager.unregisterListener(this)
++        stopLocationUpdates()
++        super.onDestroy()
++    }
++
++    private fun stopLocationUpdates() {
++        locationCallback?.let { fusedLocationClient.removeLocationUpdates(it) }
++        locationCallback = null
++    }
++
+     private fun createNotificationChannel() {
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+             val channel = NotificationChannel("drive_channel", "Drive", NotificationManager.IMPORTANCE_LOW)
+@@ -55,9 +67,10 @@
+     @SuppressLint("MissingPermission")
+     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+         if (intent?.action == "STOP_DRIVE") {
++            // FIX: lateinit locationCallback rzucał wyjątek, gdy STOP przyszedł do świeżo utworzonej usługi
+             saveFinalStats()
+-            fusedLocationClient.removeLocationUpdates(locationCallback)
+-            stopForeground(true)
++            stopLocationUpdates()
++            stopForeground(STOP_FOREGROUND_REMOVE)
+             stopSelf()
+             return START_NOT_STICKY
+         }
+@@ -66,30 +79,39 @@
+             .setContentTitle("DriveMate").setContentText("Jazda w toku").setSmallIcon(android.R.drawable.ic_menu_mylocation)
+             .setContentIntent(pIntent).build()
+         startForeground(3, note)
+-        startLocationUpdates()
++        // FIX: ponowny start (np. START_STICKY) rejestrował drugi callback => podwójne liczenie dystansu
++        if (locationCallback == null) startLocationUpdates()
+         return START_STICKY
+     }
+ 
+     @SuppressLint("MissingPermission")
+     private fun startLocationUpdates() {
+         val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 3000).build()
+-        locationCallback = object : LocationCallback() {
++        val callback = object : LocationCallback() {
+             override fun onLocationResult(res: LocationResult) {
+                 for (loc in res.locations) {
+-                    if (lastLocation != null) {
+-                        val dist = lastLocation!!.distanceTo(loc) / 1000.0
++                    // FIX: odrzucamy fiksy o słabej dokładności (szum GPS zawyżał dystans i vmax)
++                    if (loc.hasAccuracy() && loc.accuracy > 30f) continue
++                    val prev = lastLocation
++                    if (prev != null) {
++                        val dist = prev.distanceTo(loc) / 1000.0
++                        // FIX: dryf GPS przy postoju (< 5 m) pomijamy BEZ przesuwania punktu odniesienia,
++                        // dzięki czemu bardzo wolna jazda nadal się kumuluje
++                        if (dist * 1000.0 < 5.0) continue
+                         DriveSession.totalDistance += dist
+-                        if (loc.speed > DriveSession.maxSpeed) {
+-                            DriveSession.maxSpeed = loc.speed
+-                        }
+                         updateGlobalStats(dist.toFloat())
+                         LocalBroadcastManager.getInstance(this@DriveService).sendBroadcast(Intent("UPDATE_DISTANCE"))
++                        // FIX: prędkość tylko, gdy GPS ją faktycznie podał
++                        if (loc.hasSpeed() && loc.speed > DriveSession.maxSpeed) {
++                            DriveSession.maxSpeed = loc.speed
++                        }
+                     }
+                     lastLocation = loc
+                 }
+             }
+         }
+-        fusedLocationClient.requestLocationUpdates(req, locationCallback, Looper.getMainLooper())
++        locationCallback = callback
++        fusedLocationClient.requestLocationUpdates(req, callback, Looper.getMainLooper())
+     }
+ 
+     private fun updateGlobalStats(dist: Float) {

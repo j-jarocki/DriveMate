@@ -1,0 +1,95 @@
+package com.example.drivemate.ai
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.drivemate.R
+import com.google.android.gms.location.CurrentLocationRequest
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Ekran "Asystent pogodowy": pobiera jednorazową lokalizację i pyta backend (/ask). */
+class WeatherAdvisorActivity : AppCompatActivity() {
+
+    private lateinit var questionEdit: EditText
+    private lateinit var askButton: Button
+    private lateinit var progress: ProgressBar
+    private lateinit var resultText: TextView
+
+    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) requestAdvice() else resultText.setText(R.string.ai_need_location)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_weather_advisor)
+        questionEdit = findViewById(R.id.aiQuestion)
+        askButton = findViewById(R.id.aiAskButton)
+        progress = findViewById(R.id.aiProgress)
+        resultText = findViewById(R.id.aiResult)
+
+        askButton.setOnClickListener {
+            val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+            if (granted) requestAdvice() else permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
+
+    private fun setLoading(loading: Boolean) {
+        progress.visibility = if (loading) View.VISIBLE else View.GONE
+        askButton.isEnabled = !loading
+    }
+
+    @Suppress("MissingPermission") // sprawdzone w askButton / permissionLauncher
+    private fun requestAdvice() {
+        setLoading(true)
+        val request = CurrentLocationRequest.Builder()
+            .setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+            .setMaxUpdateAgeMillis(60_000)
+            .setDurationMillis(10_000)
+            .build()
+        LocationServices.getFusedLocationProviderClient(this).getCurrentLocation(request, null)
+            .addOnSuccessListener { loc ->
+                if (loc == null) { setLoading(false); resultText.setText(R.string.ai_no_location); return@addOnSuccessListener }
+                query(loc.latitude, loc.longitude)
+            }
+            .addOnFailureListener { setLoading(false); resultText.setText(R.string.ai_no_location) }
+    }
+
+    private fun query(lat: Double, lon: Double) {
+        lifecycleScope.launch {
+            val text = try {
+                val a = withContext(Dispatchers.IO) { AiApi.ask(lat, lon, questionEdit.text.toString().trim()) }
+                format(a)
+            } catch (e: Exception) {
+                getString(R.string.ai_network_error)
+            }
+            resultText.text = text
+            setLoading(false)
+        }
+    }
+
+    private fun format(a: AiAnswer): String = buildString {
+        append(a.answer)
+        if (a.warnings.isNotEmpty()) {
+            append("\n\n")
+            a.warnings.forEach { w ->
+                val icon = if (w.severity == "high") "⚠️" else "•"
+                append("$icon ${w.message}\n")
+            }
+        }
+        if (!a.weatherOk) append("\n").append(getString(R.string.ai_no_forecast))
+    }.trim()
+}

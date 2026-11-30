@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trip_car_update_failed">Trip ended, but the car mileage could not be updated. Check the car record.</string>
+    <string name="trip_start_failed">Could not start trip tracking. Please try again.</string>
+    <string name="trip_stop_failed">Could not stop trip tracking. Please try again.</string>
+</resources>

@@ -1,0 +1,49 @@
+diff -ruN c/app/src/main/AndroidManifest.xml d/app/src/main/AndroidManifest.xml
+--- c/app/src/main/AndroidManifest.xml	2026-11-17 20:43:49.479482761 +0000
++++ d/app/src/main/AndroidManifest.xml	2026-11-17 20:43:49.494999311 +0000
+@@ -9,6 +9,7 @@
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
++    <uses-permission android:name="android.permission.INTERNET" />
+ 
+     <application
+         android:allowBackup="true"
+@@ -21,6 +22,10 @@
+         <activity android:name=".StatsActivity" />
+ 
+         <activity
++            android:name=".ai.WeatherAdvisorActivity"
++            android:exported="false" />
++
++        <activity
+             android:name=".ClickerActivity"
+             android:exported="false" />
+ 
+diff -ruN c/app/src/main/java/com/example/drivemate/MainActivity.kt d/app/src/main/java/com/example/drivemate/MainActivity.kt
+--- c/app/src/main/java/com/example/drivemate/MainActivity.kt	2026-11-17 20:43:49.479629840 +0000
++++ d/app/src/main/java/com/example/drivemate/MainActivity.kt	2026-11-17 20:43:49.495154382 +0000
+@@ -15,6 +15,7 @@
+         findViewById<Button>(R.id.btnStartDrive).setOnClickListener { startActivity(Intent(this, DriveActivity::class.java)) }
+         findViewById<Button>(R.id.btnGarage).setOnClickListener { startActivity(Intent(this, GarageActivity::class.java)) }
+         findViewById<Button>(R.id.btnClicker).setOnClickListener { startActivity(Intent(this, ClickerActivity::class.java)) }
++        findViewById<Button>(R.id.btnWeatherAdvisor).setOnClickListener { startActivity(Intent(this, com.example.drivemate.ai.WeatherAdvisorActivity::class.java)) }
+         findViewById<Button>(R.id.btnSettings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+ 
+         val statsBtn = findViewById<Button>(R.id.btnStats)
+diff -ruN c/app/src/main/res/layout/activity_main.xml d/app/src/main/res/layout/activity_main.xml
+--- c/app/src/main/res/layout/activity_main.xml	2026-11-17 20:43:49.480255758 +0000
++++ d/app/src/main/res/layout/activity_main.xml	2026-11-17 20:43:49.495088437 +0000
+@@ -38,6 +38,12 @@
+         android:text="@string/stats_title" 
+         android:layout_marginBottom="8dp"/>
+ 
++    <Button android:id="@+id/btnWeatherAdvisor"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:text="@string/ai_assistant"
++        android:layout_marginBottom="8dp"/>
++
+     <Button android:id="@+id/btnSettings"
+         android:layout_width="match_parent" 
+         android:layout_height="wrap_content"

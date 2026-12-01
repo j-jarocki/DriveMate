@@ -10,6 +10,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.drivemate.R
@@ -68,10 +69,22 @@ class WeatherAdvisorActivity : AppCompatActivity() {
             .addOnFailureListener { setLoading(false); resultText.setText(R.string.ai_no_location) }
     }
 
+    private fun currentAppLanguage(): String {
+        val selectedLanguage = AppCompatDelegate.getApplicationLocales()
+            .get(0)?.language
+
+        if (!selectedLanguage.isNullOrBlank()) {
+            return if (selectedLanguage.startsWith("en", ignoreCase = true)) "en" else "pl"
+        }
+
+        val systemLanguage = resources.configuration.locales[0]?.language
+        return if (systemLanguage.equals("en", ignoreCase = true)) "en" else "pl"
+    }
+
     private fun query(lat: Double, lon: Double) {
         lifecycleScope.launch {
             val text = try {
-                val a = withContext(Dispatchers.IO) { AiApi.ask(lat, lon, questionEdit.text.toString().trim()) }
+                val a = withContext(Dispatchers.IO) { AiApi.ask(lat, lon, questionEdit.text.toString().trim(), language = currentAppLanguage()) }
                 format(a)
             } catch (e: Exception) {
                 getString(R.string.ai_network_error)
@@ -88,6 +101,7 @@ class WeatherAdvisorActivity : AppCompatActivity() {
             a.warnings.forEach { w ->
                 val icon = if (w.severity == "high") "⚠️" else "•"
                 append("$icon ${w.message}\n")
+                if (w.advice.isNotBlank()) append("   ${w.advice}\n")
             }
         }
         if (!a.weatherOk) append("\n").append(getString(R.string.ai_no_forecast))

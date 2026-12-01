@@ -1,4 +1,4 @@
-﻿import asyncio
+import asyncio
 import logging
 import os
 import secrets
@@ -39,6 +39,7 @@ class AskRequest(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     question: str = Field(default="", max_length=500)
     hours: int = Field(default=3, ge=1, le=12)
+    language: str = Field(default="pl", max_length=10)
 
 
 class RoadWarning(BaseModel):
@@ -67,7 +68,35 @@ def check_api_key(provided: Optional[str]) -> None:
             )
 
 
-def weather_description(code: int) -> str:
+def weather_description(code: int, language: str = "pl") -> str:
+    if language == "en":
+        descriptions = {
+            0: "clear sky",
+            1: "mainly clear",
+            2: "partly cloudy",
+            3: "overcast",
+            45: "fog",
+            48: "freezing fog",
+            51: "light drizzle",
+            53: "moderate drizzle",
+            55: "dense drizzle",
+            61: "light rain",
+            63: "moderate rain",
+            65: "heavy rain",
+            71: "light snow",
+            73: "moderate snow",
+            75: "heavy snow",
+            80: "rain showers",
+            81: "moderate rain showers",
+            82: "violent rain showers",
+            85: "snow showers",
+            86: "heavy snow showers",
+            95: "thunderstorm",
+            96: "thunderstorm with hail",
+            99: "severe thunderstorm with hail",
+        }
+        return descriptions.get(code, "changeable conditions")
+
     descriptions = {
         0: "bezchmurnie",
         1: "przeważnie bezchmurnie",
@@ -94,7 +123,6 @@ def weather_description(code: int) -> str:
         99: "silna burza z gradem",
     }
     return descriptions.get(code, "warunki zmienne")
-
 
 async def get_weather(latitude: float, longitude: float, hours: int):
     url = "https://api.open-meteo.com/v1/forecast"
@@ -141,8 +169,12 @@ async def get_weather(latitude: float, longitude: float, hours: int):
     return forecast
 
 
-def create_warnings(forecast: list[dict]) -> list[RoadWarning]:
+def create_warnings(
+    forecast: list[dict],
+    language: str = "pl",
+) -> list[RoadWarning]:
     warnings = []
+    english = language == "en"
 
     for index, hour in enumerate(forecast):
         rain = hour.get("rain_probability") or 0
@@ -156,8 +188,16 @@ def create_warnings(forecast: list[dict]) -> list[RoadWarning]:
                 code="HIGH_RAIN",
                 severity="high" if rain >= 85 else "medium",
                 hour_offset=index,
-                message=f"Wysokie prawdopodobieństwo opadów: {rain}%",
-                advice="Zwiększ odstęp od poprzedzającego pojazdu i unikaj gwałtownych manewrów.",
+                message=(
+                    f"High probability of precipitation: {rain}%"
+                    if english else
+                    f"Wysokie prawdopodobieństwo opadów: {rain}%"
+                ),
+                advice=(
+                    "Increase the distance from the vehicle ahead and avoid sudden manoeuvres."
+                    if english else
+                    "Zwiększ odstęp od poprzedzającego pojazdu i unikaj gwałtownych manewrów."
+                ),
             ))
 
         if wind >= 50:
@@ -165,8 +205,16 @@ def create_warnings(forecast: list[dict]) -> list[RoadWarning]:
                 code="STRONG_WIND",
                 severity="high",
                 hour_offset=index,
-                message=f"Silny wiatr: {wind} km/h",
-                advice="Uważaj na boczne podmuchy, szczególnie na otwartych odcinkach drogi.",
+                message=(
+                    f"Strong wind: {wind} km/h"
+                    if english else
+                    f"Silny wiatr: {wind} km/h"
+                ),
+                advice=(
+                    "Watch out for crosswinds, especially on exposed roads."
+                    if english else
+                    "Uważaj na boczne podmuchy, szczególnie na otwartych odcinkach drogi."
+                ),
             ))
 
         if temperature is not None and temperature <= 1:
@@ -174,8 +222,16 @@ def create_warnings(forecast: list[dict]) -> list[RoadWarning]:
                 code="LOW_TEMPERATURE",
                 severity="high" if temperature <= -2 else "medium",
                 hour_offset=index,
-                message=f"Niska temperatura: {temperature}°C",
-                advice="Zachowaj ostrożność z uwagi na możliwość śliskiej nawierzchni.",
+                message=(
+                    f"Low temperature: {temperature}°C"
+                    if english else
+                    f"Niska temperatura: {temperature}°C"
+                ),
+                advice=(
+                    "Be careful because road surfaces may be slippery."
+                    if english else
+                    "Zachowaj ostrożność z uwagi na możliwość śliskiej nawierzchni."
+                ),
             ))
 
         if temperature is not None and temperature >= 30:
@@ -183,8 +239,16 @@ def create_warnings(forecast: list[dict]) -> list[RoadWarning]:
                 code="HIGH_TEMPERATURE",
                 severity="medium",
                 hour_offset=index,
-                message=f"Wysoka temperatura: {temperature}°C",
-                advice="Zwróć uwagę na temperaturę w samochodzie i stan opon.",
+                message=(
+                    f"High temperature: {temperature}°C"
+                    if english else
+                    f"Wysoka temperatura: {temperature}°C"
+                ),
+                advice=(
+                    "Pay attention to the temperature inside the vehicle and the condition of your tyres."
+                    if english else
+                    "Zwróć uwagę na temperaturę w samochodzie i stan opon."
+                ),
             ))
 
         if visibility is not None and visibility < 1000:
@@ -192,8 +256,16 @@ def create_warnings(forecast: list[dict]) -> list[RoadWarning]:
                 code="LOW_VISIBILITY",
                 severity="high",
                 hour_offset=index,
-                message=f"Bardzo ograniczona widoczność: {visibility} m",
-                advice="Ogranicz prędkość i zwiększ odstęp.",
+                message=(
+                    f"Very limited visibility: {visibility} m"
+                    if english else
+                    f"Bardzo ograniczona widoczność: {visibility} m"
+                ),
+                advice=(
+                    "Reduce your speed and increase the distance from other vehicles."
+                    if english else
+                    "Ogranicz prędkość i zwiększ odstęp."
+                ),
             ))
 
         if code in (95, 96, 99):
@@ -201,54 +273,105 @@ def create_warnings(forecast: list[dict]) -> list[RoadWarning]:
                 code="THUNDERSTORM",
                 severity="high",
                 hour_offset=index,
-                message="Prognozowana burza",
-                advice="Jeśli to możliwe, unikaj podróży podczas burzy.",
+                message=(
+                    "Thunderstorm forecast"
+                    if english else
+                    "Prognozowana burza"
+                ),
+                advice=(
+                    "If possible, avoid travelling during the storm."
+                    if english else
+                    "Jeśli to możliwe, unikaj podróży podczas burzy."
+                ),
             ))
 
     return warnings[:20]
 
-
-def build_prompt(question: str, forecast: list[dict],
-                 warnings: list[RoadWarning]) -> str:
+def build_prompt(
+    question: str,
+    forecast: list[dict],
+    warnings: list[RoadWarning],
+    language: str = "pl",
+) -> str:
+    english = language == "en"
     weather_text = []
 
     for hour in forecast:
-        weather_text.append(
-            f"{hour['time']}: "
-            f"{weather_description(hour['weather_code'])}, "
-            f"temperatura {hour['temperature']}°C, "
-            f"opady {hour['precipitation']} mm, "
-            f"prawdopodobieństwo opadów {hour['rain_probability']}%, "
-            f"wiatr {hour['wind_speed']} km/h, "
-            f"widoczność {hour['visibility']} m."
-        )
+        description = weather_description(hour["weather_code"], language)
+        if english:
+            weather_text.append(
+                f"{hour['time']}: {description}, "
+                f"temperature {hour['temperature']}°C, "
+                f"precipitation {hour['precipitation']} mm, "
+                f"precipitation probability {hour['rain_probability']}%, "
+                f"wind {hour['wind_speed']} km/h, "
+                f"visibility {hour['visibility']} m."
+            )
+        else:
+            weather_text.append(
+                f"{hour['time']}: {description}, "
+                f"temperatura {hour['temperature']}°C, "
+                f"opady {hour['precipitation']} mm, "
+                f"prawdopodobieństwo opadów {hour['rain_probability']}%, "
+                f"wiatr {hour['wind_speed']} km/h, "
+                f"widoczność {hour['visibility']} m."
+            )
 
-    warning_text = [
-        f"{w.message}. Zalecenie: {w.advice}"
-        for w in warnings
-    ]
+    if english:
+        warning_text = [
+            f"{w.message}. Advice: {w.advice}"
+            for w in warnings
+        ]
+        no_warnings = "No significant hazards detected in the forecast."
+        instructions = """
+You are the DriveMate weather assistant.
+Respond entirely in English, regardless of the language used in the weather data.
+Help the driver assess road conditions using the supplied weather forecast.
+Do not invent weather data or road conditions.
+Do not claim to know the actual road surface condition.
+Clearly distinguish forecasts from confirmed facts.
+Give concise, practical recommendations. Do not alarm the user without evidence.
 
-    return f"""
+HOURLY FORECAST:
+{forecast}
+
+DETECTED WARNINGS:
+{warnings}
+
+DRIVER'S QUESTION:
+{question}
+
+Prepare an answer containing:
+1. A brief assessment of the conditions.
+2. The most important hazards.
+3. Practical recommendations for the driver.
+4. A statement if the forecast shows no significant hazards.
+
+Write naturally, clearly and concisely in English.
+"""
+    else:
+        warning_text = [
+            f"{w.message}. Zalecenie: {w.advice}"
+            for w in warnings
+        ]
+        no_warnings = "Nie wykryto istotnych zagrożeń w prognozie."
+        instructions = """
 Jesteś asystentem pogodowym aplikacji DriveMate.
-Odpowiadasz po polsku.
-
-Twoim zadaniem jest pomagać kierowcy ocenić warunki drogowe
-na podstawie przekazanej prognozy pogody.
-
+Odpowiadaj w całości po polsku, niezależnie od języka danych pogodowych.
+Pomagaj kierowcy ocenić warunki drogowe na podstawie przekazanej prognozy.
 Nie wymyślaj danych pogodowych ani warunków drogowych.
 Nie twierdź, że znasz rzeczywisty stan nawierzchni.
 Rozróżniaj prognozę od potwierdzonych faktów.
-Dawaj konkretne, krótkie i praktyczne zalecenia.
-Nie strasz użytkownika bez uzasadnienia.
+Dawaj konkretne, krótkie i praktyczne zalecenia. Nie strasz użytkownika bez uzasadnienia.
 
 PROGNOZA GODZINOWA:
-{chr(10).join(weather_text)}
+{forecast}
 
 WYKRYTE OSTRZEŻENIA:
-{chr(10).join(warning_text) if warning_text else "Nie wykryto istotnych zagrożeń w prognozie."}
+{warnings}
 
 PYTANIE KIEROWCY:
-{question if question.strip() else "Oceń warunki pogodowe do jazdy samochodem."}
+{question}
 
 Przygotuj odpowiedź zawierającą:
 1. Krótką ocenę warunków.
@@ -256,9 +379,18 @@ Przygotuj odpowiedź zawierającą:
 3. Konkretne zalecenia dla kierowcy.
 4. Informację, jeśli prognoza nie wskazuje istotnych zagrożeń.
 
-Pisz zwięźle i po polsku.
-""".strip()
+Pisz zwięźle, naturalnie i poprawnie po polsku.
+"""
 
+    return instructions.format(
+        forecast="\n".join(weather_text),
+        warnings="\n".join(warning_text) if warning_text else no_warnings,
+        question=question if question.strip() else (
+            "Assess the weather conditions for driving."
+            if english else
+            "Oceń warunki pogodowe do jazdy samochodem."
+        ),
+    ).strip()
 
 def ask_gemini(prompt: str) -> str:
     if not GEMINI_API_KEY:
@@ -290,7 +422,7 @@ def ask_ollama(prompt: str) -> str:
         "messages": [
             {
                 "role": "system",
-                "content": "Jesteś polskim asystentem pogodowym DriveMate.",
+                "content": "Jesteś wielojęzycznym asystentem pogodowym aplikacji DriveMate. Odpowiadasz w języku użytkownika.",
             },
             {
                 "role": "user",
@@ -359,6 +491,7 @@ async def ask(
     x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
 ):
     check_api_key(x_api_key)
+    language = "en" if request.language.lower().startswith("en") else "pl"
 
     try:
         forecast = await get_weather(
@@ -372,18 +505,27 @@ async def ask(
         forecast = []
         weather_ok = False
 
-    warnings = create_warnings(forecast) if forecast else []
+    warnings = create_warnings(forecast, language) if forecast else []
 
     if not weather_ok:
-        prompt = (
-            "Jesteś asystentem DriveMate. Odpowiadaj po polsku. "
-            "Nie masz dostępu do aktualnej prognozy pogody. "
-            "Nie wymyślaj warunków atmosferycznych. "
-            "Poinformuj użytkownika o braku prognozy i poproś o ponowienie próby. "
-            f"Pytanie użytkownika: {request.question}"
-        )
+        if language == "en":
+            prompt = (
+                "You are the DriveMate assistant. Respond entirely in English. "
+                "The current weather forecast is unavailable. "
+                "Do not invent weather conditions. Inform the user that the forecast "
+                "could not be retrieved and ask them to try again. "
+                f"User question: {request.question}"
+            )
+        else:
+            prompt = (
+                "Jesteś asystentem DriveMate. Odpowiadaj po polsku. "
+                "Aktualna prognoza pogody jest niedostępna. "
+                "Nie wymyślaj warunków atmosferycznych. Poinformuj użytkownika "
+                "o braku prognozy i poproś o ponowienie próby. "
+                f"Pytanie użytkownika: {request.question}"
+            )
     else:
-        prompt = build_prompt(request.question, forecast, warnings)
+        prompt = build_prompt(request.question, forecast, warnings, language)
 
     try:
         answer, source = await generate_answer(prompt)

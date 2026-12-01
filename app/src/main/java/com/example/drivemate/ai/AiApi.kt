@@ -4,9 +4,9 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Konfiguracja backendu. Emulator Androida widzi komputer hosta pod 10.0.2.2. Na produkcji użyj HTTPS. */
+/** Konfiguracja backendu. Emulator Androida widzi komputer hosta pod 10.0.2.2. Na produkcji uÄąÄ˝yj HTTPS. */
 object AiConfig {
-    const val BASE_URL = "http://10.0.2.2:8000"
+    const val BASE_URL = "http://192.168.1.73:8000"
     const val API_KEY = "" // opcjonalnie; nie traktuj jako sekretu (jest w APK)
 }
 
@@ -14,16 +14,19 @@ data class RoadWarning(val code: String, val severity: String, val hourOffset: I
 
 data class AiAnswer(val answer: String, val warnings: List<RoadWarning>, val source: String, val weatherOk: Boolean)
 
-/** Prosty klient REST bez dodatkowych zależności (HttpURLConnection + org.json). Wołać z Dispatchers.IO. */
+/** Prosty klient REST bez dodatkowych zaleÄąÄ˝noÄąâ€şci (HttpURLConnection + org.json). WoÄąâ€šaĂ„â€ˇ z Dispatchers.IO. */
 object AiApi {
-    fun ask(latitude: Double, longitude: Double, question: String, hours: Int = 3): AiAnswer {
+    fun ask(latitude: Double, longitude: Double, question: String, hours: Int = 3, language: String = "pl"): AiAnswer {
         val body = JSONObject()
             .put("latitude", latitude).put("longitude", longitude)
-            .put("question", question).put("hours", hours).toString()
+            .put("question", question)
+            .put("hours", hours)
+            .put("language", if (language.lowercase().startsWith("en")) "en" else "pl")
+            .toString()
         val conn = (URL("${AiConfig.BASE_URL}/ask").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
-            connectTimeout = 8000
-            readTimeout = 20000
+            connectTimeout = 10000
+            readTimeout = 180000
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (AiConfig.API_KEY.isNotEmpty()) setRequestProperty("X-API-Key", AiConfig.API_KEY)
@@ -53,3 +56,4 @@ object AiApi {
         return AiAnswer(o.getString("answer"), warnings, o.optString("source", "rules"), o.optBoolean("weather_ok", false))
     }
 }
+

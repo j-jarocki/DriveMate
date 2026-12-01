@@ -37,13 +37,13 @@ class RoomMigrationTest {
                 mileage REAL NOT NULL,
                 lastInspectionDate INTEGER NOT NULL,
                 inspectionIntervalMonths INTEGER NOT NULL,
-                oilChangeMileage REAL NOT NULL,
-                oilIntervalKm INTEGER NOT NULL,
+                oilChangeMileage REAL NOT NULL DEFAULT 0.0,
+                oilIntervalKm INTEGER NOT NULL DEFAULT 0,
                 lastOilNotificationDate INTEGER,
                 lastInspectionNotificationDate INTEGER,
                 engineLevel INTEGER NOT NULL,
                 suspensionLevel INTEGER NOT NULL,
-                hasNitro INTEGER NOT NULL
+                hasNitro INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )

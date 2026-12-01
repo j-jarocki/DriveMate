@@ -1,5 +1,6 @@
 package com.example.drivemate
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -11,11 +12,11 @@ data class Car(
     var mileage: Double,
     val lastInspectionDate: Long,
     val inspectionIntervalMonths: Int,
-    var oilChangeMileage: Double,
-    var oilIntervalKm: Int,
+    @ColumnInfo(defaultValue = "0.0") var oilChangeMileage: Double,
+    @ColumnInfo(defaultValue = "0") var oilIntervalKm: Int,
     var lastOilNotificationDate: Long? = null,
     var lastInspectionNotificationDate: Long? = null,
     var engineLevel: Int = 1,
     var suspensionLevel: Int = 1,
-    var hasNitro: Boolean = false
+    @ColumnInfo(defaultValue = "0") var hasNitro: Boolean = false
 )

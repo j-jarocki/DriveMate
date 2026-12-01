@@ -558,6 +558,7 @@ class ChatRequest(BaseModel):
     provider: str = Field(default="auto", max_length=20)
     conversation_id: str = Field(default="default", max_length=100)
     app_data: dict = Field(default_factory=dict)
+    history: list[dict] = Field(default_factory=list)
 
 
 class ChatResponse(BaseModel):
@@ -601,6 +602,7 @@ async def chat(
             ollama_model=OLLAMA_MODEL,
             gemini_key=GEMINI_API_KEY,
             gemini_model=GEMINI_MODEL,
+            history=request.history,
         )
         return ChatResponse(
             answer=answer,

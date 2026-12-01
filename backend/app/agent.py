@@ -1,4 +1,5 @@
 """Provider-neutral DriveMate agent with a small, auditable tool registry."""
+import asyncio
 import calendar
 import json
 import logging
@@ -169,18 +170,37 @@ async def _ollama_turn(client: httpx.AsyncClient, model: str, messages: list[dic
 
 
 async def _gemini_turn(client: httpx.AsyncClient, api_key: str, model: str, contents: list[dict], language: str) -> dict:
-    response = await client.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        params={"key": api_key},
-        json={"system_instruction": {"parts": [{"text": _system_prompt(language)}]},
-              "contents": contents,
-              "tools": [{"function_declarations": TOOL_DECLARATIONS}],
-              "generationConfig": {"temperature": 0.3}},
-    )
-    response.raise_for_status()
-    data = response.json()
-    candidates = data.get("candidates", [])
-    return candidates[0].get("content", {}) if candidates else {}
+    # Send the API key in a header, never in the URL (URLs may be written to logs).
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    payload = {
+        "system_instruction": {"parts": [{"text": _system_prompt(language)}]},
+        "contents": contents,
+        "tools": [{"function_declarations": TOOL_DECLARATIONS}],
+        "generationConfig": {"temperature": 0.3},
+    }
+
+    # Gemini can return transient 429/5xx responses. Retry a small, bounded number
+    # of times; authentication, permission and request errors are not retried.
+    for attempt in range(3):
+        response = await client.post(
+            url,
+            headers={"x-goog-api-key": api_key},
+            json=payload,
+        )
+        if response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
+            retry_after = response.headers.get("Retry-After")
+            try:
+                delay = min(max(float(retry_after), 0.0), 8.0) if retry_after else 2 ** attempt
+            except ValueError:
+                delay = 2 ** attempt
+            await asyncio.sleep(delay)
+            continue
+        response.raise_for_status()
+        data = response.json()
+        candidates = data.get("candidates", [])
+        return candidates[0].get("content", {}) if candidates else {}
+
+    raise RuntimeError("Gemini request retry limit exceeded")
 
 
 async def run_agent(question: str, language: str, provider: str, context: dict,

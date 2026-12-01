@@ -19,6 +19,9 @@
         android:theme="@style/Theme.AppCompat.Light.NoActionBar">
 
         <activity android:name=".StatsActivity" />
+        <activity android:name=".TripHistoryActivity" android:exported="false" />
+        <activity android:name=".TripDetailActivity" android:exported="false" />
+        <activity android:name=".ai.ChatActivity" android:exported="false" />
 
         <activity
             android:name=".ai.WeatherAdvisorActivity"

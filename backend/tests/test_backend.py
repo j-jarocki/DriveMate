@@ -60,7 +60,7 @@ class AgentToolTests(unittest.TestCase):
 
     def test_service_status_calculates_oil_and_inspection_deadlines(self):
         from datetime import date
-        result = execute_tool("get_service_status", {"car_id": 7}, self.context)
+        result = calculate_service_status(SAMPLE_CARS[0], today=date(2026, 12, 1))
         self.assertEqual(result["oil_due_at_km"], 191000.0)
         self.assertEqual(result["oil_km_remaining"], 6500.0)
         self.assertEqual(result["oil_status"], "ok")

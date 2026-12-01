@@ -58,10 +58,14 @@ class AgentToolTests(unittest.TestCase):
         result = execute_tool("get_car_mileage", {"car_id": 7}, self.context)
         self.assertEqual(result["mileage_km"], 184500.0)
 
-    def test_get_service_status_returns_source_fields_without_inventing_values(self):
+    def test_service_status_calculates_oil_and_inspection_deadlines(self):
+        from datetime import date
         result = execute_tool("get_service_status", {"car_id": 7}, self.context)
-        self.assertEqual(result["oil_interval_km"], 10000)
-        self.assertEqual(result["last_inspection_date"], 1760000000000)
+        self.assertEqual(result["oil_due_at_km"], 191000.0)
+        self.assertEqual(result["oil_km_remaining"], 6500.0)
+        self.assertEqual(result["oil_status"], "ok")
+        self.assertEqual(result["inspection_due_date"], "2026-10-09")
+        self.assertEqual(result["inspection_status"], "overdue")
 
     def test_car_tools_report_missing_id(self):
         for name in ("get_car_details", "get_car_mileage", "get_service_status"):

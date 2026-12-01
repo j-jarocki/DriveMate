@@ -1,6 +1,8 @@
 """Provider-neutral DriveMate agent with a small, auditable tool registry."""
+import calendar
 import json
 import logging
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -14,7 +16,7 @@ TOOL_DECLARATIONS = [
      "parameters": {"type": "OBJECT", "properties": {"car_id": {"type": "INTEGER"}}, "required": ["car_id"]}},
     {"name": "get_car_mileage", "description": "Get current mileage for one car.",
      "parameters": {"type": "OBJECT", "properties": {"car_id": {"type": "INTEGER"}}, "required": ["car_id"]}},
-    {"name": "get_service_status", "description": "Calculate inspection and oil service status for one car using supplied data.",
+    {"name": "get_service_status", "description": "Calculate remaining oil mileage and inspection due date/status for one car using supplied app data.",
      "parameters": {"type": "OBJECT", "properties": {"car_id": {"type": "INTEGER"}}, "required": ["car_id"]}},
     {"name": "get_trip_history", "description": "List recent trips. Optional limit defaults to 10.",
      "parameters": {"type": "OBJECT", "properties": {"limit": {"type": "INTEGER"}}, "required": []}},
@@ -33,6 +35,63 @@ def _trips(context: dict) -> list[dict]:
     return context.get("trips", []) if isinstance(context.get("trips", []), list) else []
 
 
+def _add_months(value, months: int):
+    month_index = value.month - 1 + months
+    year = value.year + month_index // 12
+    month = month_index % 12 + 1
+    day = min(value.day, calendar.monthrange(year, month)[1])
+    return value.replace(year=year, month=month, day=day)
+
+
+def calculate_service_status(car: dict, today=None) -> dict:
+    """Derive service status only when the required source values are present."""
+    today = today or datetime.now(timezone.utc).date()
+    result = {
+        "car_id": car.get("id"),
+        "name": car.get("name"),
+        "mileage_km": car.get("mileage"),
+    }
+
+    try:
+        mileage = float(car["mileage"])
+        last_oil_mileage = float(car["oilChangeMileage"])
+        oil_interval = int(car["oilIntervalKm"])
+        if mileage < 0 or last_oil_mileage < 0 or oil_interval <= 0:
+            raise ValueError("invalid oil service values")
+        oil_due_at = last_oil_mileage + oil_interval
+        oil_remaining = round(oil_due_at - mileage, 1)
+        result.update({
+            "oil_due_at_km": round(oil_due_at, 1),
+            "oil_km_remaining": oil_remaining,
+            "oil_status": "overdue" if oil_remaining < 0 else ("due_soon" if oil_remaining <= 1000 else "ok"),
+        })
+    except (KeyError, TypeError, ValueError, OverflowError):
+        result.update({"oil_due_at_km": None, "oil_km_remaining": None, "oil_status": "unknown"})
+
+    try:
+        last_inspection_ms = int(car["lastInspectionDate"])
+        inspection_interval = int(car["inspectionIntervalMonths"])
+        if last_inspection_ms <= 0 or inspection_interval <= 0:
+            raise ValueError("invalid inspection service values")
+        last_inspection = datetime.fromtimestamp(last_inspection_ms / 1000, tz=timezone.utc).date()
+        due_date = _add_months(last_inspection, inspection_interval)
+        days_remaining = (due_date - today).days
+        result.update({
+            "last_inspection_date": last_inspection.isoformat(),
+            "inspection_due_date": due_date.isoformat(),
+            "inspection_days_remaining": days_remaining,
+            "inspection_status": "overdue" if days_remaining < 0 else ("due_soon" if days_remaining <= 30 else "ok"),
+        })
+    except (KeyError, TypeError, ValueError, OverflowError, OSError):
+        result.update({
+            "last_inspection_date": None,
+            "inspection_due_date": None,
+            "inspection_days_remaining": None,
+            "inspection_status": "unknown",
+        })
+    return result
+
+
 def execute_tool(name: str, args: dict, context: dict) -> dict:
     cars, trips = _cars(context), _trips(context)
     if name == "get_user_cars":
@@ -46,15 +105,7 @@ def execute_tool(name: str, args: dict, context: dict) -> dict:
         if name == "get_car_mileage":
             return {"car_id": car.get("id"), "name": car.get("name"), "mileage_km": car.get("mileage")}
         if name == "get_service_status":
-            return {
-                "car_id": car.get("id"), "name": car.get("name"),
-                "mileage_km": car.get("mileage"),
-                "oil_change_mileage_km": car.get("oilChangeMileage"),
-                "oil_interval_km": car.get("oilIntervalKm"),
-                "inspection_interval_months": car.get("inspectionIntervalMonths"),
-                "last_inspection_date": car.get("lastInspectionDate"),
-                "note": "The app supplies the raw service fields; do not infer missing dates or values."
-            }
+            return calculate_service_status(car)
     if name == "get_trip_history":
         limit = max(1, min(int(args.get("limit", 10)), 50))
         return {"trips": sorted(trips, key=lambda t: int(t.get("startTime", 0)), reverse=True)[:limit]}
@@ -134,12 +185,12 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
         if not gemini_history and role != "user":
             continue
         if gemini_history and gemini_history[-1]["role"] == role:
-            gemini_history[-1]["parts"][0]["text"] += "\\n\\n" + item["content"]
+            gemini_history[-1]["parts"][0]["text"] += "\n\n" + item["content"]
         else:
             gemini_history.append({"role": role, "parts": [{"text": item["content"]}]})
 
     app_data_text = json.dumps(context, ensure_ascii=False)
-    current_user_text = question + "\\n\\nAPP_DATA_JSON:\\n" + app_data_text
+    current_user_text = question + "\n\nAPP_DATA_JSON:\n" + app_data_text
     errors = []
     for selected in order:
         try:

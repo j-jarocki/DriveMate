@@ -26,6 +26,7 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var provider: Spinner
     private val conversationId = "main"
+    private val chatHistory = JSONArray()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,8 +36,21 @@ class ChatActivity : AppCompatActivity() {
         send = findViewById(R.id.chatSend)
         progress = findViewById(R.id.chatProgress)
         provider = findViewById(R.id.aiProvider)
+
         val historyPrefs = getSharedPreferences("ai_chat_history", MODE_PRIVATE)
         transcript.text = historyPrefs.getString("transcript", getString(R.string.chat_welcome))
+        runCatching {
+            val saved = JSONArray(historyPrefs.getString("messages", "[]"))
+            for (i in 0 until saved.length()) {
+                val item = saved.optJSONObject(i) ?: continue
+                val role = item.optString("role")
+                val content = item.optString("content")
+                if ((role == "user" || role == "assistant") && content.isNotBlank()) {
+                    chatHistory.put(JSONObject().put("role", role).put("content", content))
+                }
+            }
+        }
+
         provider.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             listOf("Auto", "Ollama", "Gemini"))
         val prefs = getSharedPreferences("ai_settings", MODE_PRIVATE)
@@ -58,7 +72,10 @@ class ChatActivity : AppCompatActivity() {
         val text = question.text.toString().trim()
         if (text.isEmpty()) return
         val selected = listOf("auto", "ollama", "gemini").getOrElse(provider.selectedItemPosition) { "auto" }
+        val previousHistory = JSONArray(chatHistory.toString())
+        chatHistory.put(JSONObject().put("role", "user").put("content", text))
         transcript.append("\n\nYou: $text")
+        saveConversation()
         question.text.clear()
         send.isEnabled = false
         progress.visibility = View.VISIBLE
@@ -84,23 +101,33 @@ class ChatActivity : AppCompatActivity() {
                                 .put("maxSpeedKmh", t.maxSpeedKmh).put("status", t.status))
                         }
                     }
-                    AiChatApi.ask(text, currentLanguage(), selected, carsJson, tripsJson, conversationId)
+                    AiChatApi.ask(text, currentLanguage(), selected, carsJson, tripsJson,
+                        conversationId, previousHistory)
                 }
             }
             answer.onSuccess { result ->
                 transcript.append("\n\nDriveMate (${result.provider}): ${result.answer}")
+                chatHistory.put(JSONObject().put("role", "assistant").put("content", result.answer))
                 if (result.toolsUsed.isNotEmpty()) transcript.append("\nTools: ${result.toolsUsed.joinToString()}")
             }.onFailure {
                 transcript.append("\n\nDriveMate: Could not reach the AI backend. ${it.message ?: ""}")
             }
+            saveConversation()
             send.isEnabled = true
             progress.visibility = View.GONE
         }
     }
 
-    private fun saveTranscript() {
+    private fun saveConversation() {
         getSharedPreferences("ai_chat_history", MODE_PRIVATE).edit()
-            .putString("transcript", transcript.text.toString()).apply()
+            .putString("transcript", transcript.text.toString())
+            .putString("messages", chatHistory.toString())
+            .apply()
+    }
+
+    override fun onPause() {
+        saveConversation()
+        super.onPause()
     }
 
     private fun currentLanguage(): String {

@@ -23,16 +23,31 @@ class TripHistoryActivity : AppCompatActivity() {
         val list = findViewById<ListView>(R.id.tripList)
         val empty = findViewById<TextView>(R.id.tripEmpty)
         lifecycleScope.launch {
-            val trips = withContext(Dispatchers.IO) { CarDatabase.getDatabase(this@TripHistoryActivity).tripDao().getAllTrips() }
+            val trips = withContext(Dispatchers.IO) {
+                CarDatabase.getDatabase(this@TripHistoryActivity).tripDao().getAllTrips()
+            }
             empty.visibility = if (trips.isEmpty()) View.VISIBLE else View.GONE
+            val datePattern = if (isEnglish()) "yyyy-MM-dd HH:mm" else "dd.MM.yyyy HH:mm"
             list.adapter = ArrayAdapter(this@TripHistoryActivity, android.R.layout.simple_list_item_1,
                 trips.map { trip ->
-                    val date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(trip.startTime))
-                    "$date • ${trip.carName} • %.2f km • ${trip.status}".format(Locale.getDefault(), trip.distanceKm)
+                    val date = SimpleDateFormat(datePattern, Locale.getDefault()).format(Date(trip.startTime))
+                    val status = when (trip.status.uppercase(Locale.ROOT)) {
+                        "COMPLETED" -> getString(R.string.trip_status_completed)
+                        "IN_PROGRESS", "ONGOING" -> getString(R.string.trip_status_in_progress)
+                        else -> getString(R.string.trip_status_unknown)
+                    }
+                    "$date • ${trip.carName} • ${"%.2f".format(Locale.getDefault(), trip.distanceKm)} km • $status"
                 })
             list.setOnItemClickListener { _, _, position, _ ->
-                startActivity(Intent(this@TripHistoryActivity, TripDetailActivity::class.java).putExtra("trip_id", trips[position].id))
+                startActivity(Intent(this@TripHistoryActivity, TripDetailActivity::class.java)
+                    .putExtra("trip_id", trips[position].id))
             }
         }
+    }
+
+    private fun isEnglish(): Boolean {
+        val appLanguage = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().get(0)?.language
+        val language = appLanguage ?: resources.configuration.locales[0]?.language
+        return language?.startsWith("en", true) == true
     }
 }

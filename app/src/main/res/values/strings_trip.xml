@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trip_history_title">Trip history</string>
+    <string name="trip_history_empty">No trips recorded yet.</string>
+    <string name="trip_not_found">Trip not found.</string>
+    <string name="trip_in_progress">In progress</string>
+    <string name="trip_detail_format">Car: %1$s\nStart: %2$s\nEnd: %3$s\nDistance: %4$.2f km\nDuration: %5$d min\nMaximum speed: %6$.1f km/h\nStatus: %7$s</string>
+</resources>

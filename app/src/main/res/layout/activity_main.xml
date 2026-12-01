@@ -44,6 +44,18 @@
         android:text="@string/ai_assistant"
         android:layout_marginBottom="8dp"/>
 
+    <Button android:id="@+id/btnTripHistory"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/trip_history_title"
+        android:layout_marginBottom="8dp"/>
+
+    <Button android:id="@+id/btnChat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/chat_title"
+        android:layout_marginBottom="8dp"/>
+
     <Button android:id="@+id/btnSettings"
         android:layout_width="match_parent" 
         android:layout_height="wrap_content"

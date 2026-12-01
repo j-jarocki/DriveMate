@@ -214,7 +214,7 @@ class DriveActivity : AppCompatActivity() {
                 ))
             }
             val preferencesSaved = getSharedPreferences("app_stats", Context.MODE_PRIVATE)
-                .edit().putFloat("current_trip_km", 0f).commit()
+                .edit().putFloat("current_trip_km", 0f).putFloat("current_trip_max_speed", 0f).commit()
             if (!preferencesSaved) {
                 withContext(Dispatchers.IO) {
                     db.tripDao().getTripById(tripId)?.let {

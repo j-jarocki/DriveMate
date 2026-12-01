@@ -8,10 +8,13 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.drivemate.Car
 import com.example.drivemate.CarDao
+import com.example.drivemate.Trip
+import com.example.drivemate.TripDao
 
-@Database(entities = [Car::class], version = 3, exportSchema = false)
+@Database(entities = [Car::class, Trip::class], version = 4, exportSchema = false)
 abstract class CarDatabase : RoomDatabase() {
     abstract fun carDao(): CarDao
+    abstract fun tripDao(): TripDao
 
     companion object {
         @Volatile
@@ -24,7 +27,7 @@ abstract class CarDatabase : RoomDatabase() {
                     CarDatabase::class.java,
                     "car_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                 INSTANCE = instance
                 instance
@@ -37,6 +40,15 @@ abstract class CarDatabase : RoomDatabase() {
                 database.execSQL("ALTER TABLE cars ADD COLUMN oilIntervalKm INTEGER NOT NULL DEFAULT 0")
                 database.execSQL("ALTER TABLE cars ADD COLUMN lastOilNotificationDate INTEGER")
                 database.execSQL("ALTER TABLE cars ADD COLUMN lastInspectionNotificationDate INTEGER")
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(\"CREATE TABLE IF NOT EXISTS trips (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, carId INTEGER NOT NULL, carName TEXT NOT NULL, startTime INTEGER NOT NULL, endTime INTEGER, distanceKm REAL NOT NULL, durationMs INTEGER NOT NULL, maxSpeedKmh REAL NOT NULL, status TEXT NOT NULL)\")
+                database.execSQL(\"CREATE INDEX IF NOT EXISTS index_trips_startTime ON trips(startTime)\")
+                database.execSQL(\"CREATE INDEX IF NOT EXISTS index_trips_carId ON trips(carId)\")
+                database.execSQL(\"CREATE INDEX IF NOT EXISTS index_trips_status ON trips(status)\")
             }
         }
 

@@ -453,19 +453,22 @@ def ask_ollama(prompt: str) -> str:
     return answer.strip()
 
 
-async def generate_answer(prompt: str) -> tuple[str, str]:
-    if AI_PROVIDER == "gemini":
-        answer = await run_in_threadpool(ask_gemini, prompt)
-        return answer, "gemini"
-
-    if AI_PROVIDER == "ollama":
-        answer = await run_in_threadpool(ask_ollama, prompt)
-        return answer, "ollama"
-
-    raise HTTPException(
-        status_code=500,
-        detail="Nieznany AI_PROVIDER. Użyj gemini albo ollama.",
-    )
+async def generate_answer(prompt: str, provider: Optional[str] = None) -> tuple[str, str]:
+    selected = (provider or AI_PROVIDER or "auto").strip().lower()
+    if selected == "auto":
+        errors = []
+        for candidate, call in (("ollama", ask_ollama), ("gemini", ask_gemini)):
+            try:
+                return await run_in_threadpool(call, prompt), candidate
+            except Exception as exc:
+                logger.warning("Provider %s failed in Auto mode: %s", candidate, exc)
+                errors.append(candidate)
+        raise HTTPException(status_code=502, detail="No AI provider is currently available")
+    if selected == "gemini":
+        return await run_in_threadpool(ask_gemini, prompt), "gemini"
+    if selected == "ollama":
+        return await run_in_threadpool(ask_ollama, prompt), "ollama"
+    raise HTTPException(status_code=400, detail="Unknown provider. Use ollama, gemini or auto.")
 
 
 @app.get("/")
@@ -491,6 +494,7 @@ async def health():
 async def ask(
     request: AskRequest,
     x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+    x_ai_provider: Optional[str] = Header(default=None, alias="X-AI-Provider"),
 ):
     check_api_key(x_api_key)
     language = "en" if request.language.lower().startswith("en") else "pl"
@@ -530,7 +534,7 @@ async def ask(
         prompt = build_prompt(request.question, forecast, warnings, language)
 
     try:
-        answer, source = await generate_answer(prompt)
+        answer, source = await generate_answer(prompt, x_ai_provider)
     except HTTPException:
         raise
     except Exception as exc:

@@ -9,7 +9,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
  * Creates an isolated version-3 database, then opens it through the production
@@ -21,14 +20,15 @@ class RoomMigrationTest {
 
     @Test
     fun migration3To5_preservesCarsAndCreatesTripTableAndIndexes() {
-        val testContext = InstrumentationRegistry.getInstrumentation().context
+        val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "drivemate_migration_test.db"
-        testContext.deleteDatabase(databaseName)
+        appContext.deleteDatabase(databaseName)
 
-        val databaseFile: File = testContext.getDatabasePath(databaseName)
-        databaseFile.parentFile?.mkdirs()
-
-        val legacy = SQLiteDatabase.openOrCreateDatabase(databaseFile, null)
+        val legacy = appContext.openOrCreateDatabase(
+            databaseName,
+            android.content.Context.MODE_PRIVATE,
+            null
+        )
         legacy.execSQL(
             """
             CREATE TABLE cars (
@@ -61,7 +61,7 @@ class RoomMigrationTest {
         legacy.close()
 
         val migrated = Room.databaseBuilder(
-            testContext,
+            appContext,
             CarDatabase::class.java,
             databaseName
         )
@@ -104,7 +104,7 @@ class RoomMigrationTest {
             )
         } finally {
             migrated.close()
-            testContext.deleteDatabase(databaseName)
+            appContext.deleteDatabase(databaseName)
         }
     }
 

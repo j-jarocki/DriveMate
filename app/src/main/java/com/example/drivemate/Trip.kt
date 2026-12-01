@@ -1,9 +1,17 @@
 package com.example.drivemate
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "trips")
+@Entity(
+    tableName = "trips",
+    indices = [
+        Index(value = ["startTime"]),
+        Index(value = ["carId"]),
+        Index(value = ["status"])
+    ]
+)
 data class Trip(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val carId: Int,

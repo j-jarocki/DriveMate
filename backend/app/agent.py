@@ -117,6 +117,18 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
         order = ["ollama", "gemini"]
     else:
         order = [provider]
+    # Accept only bounded user/assistant text. Never forward arbitrary roles or payloads.
+    safe_history = []
+    for item in (history or [])[-12:]:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        content = item.get("content")
+        if role in {"user", "assistant"} and isinstance(content, str) and content.strip():
+            safe_history.append({"role": role, "content": content.strip()[:2000]})
+
+    app_data_text = json.dumps(context, ensure_ascii=False)
+    current_user_text = question + "\\n\\nAPP_DATA_JSON:\\n" + app_data_text
     errors = []
     for selected in order:
         try:

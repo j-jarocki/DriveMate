@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_title">Asystent AI DriveMate</string>
+    <string name="chat_provider_label">Dostawca AI</string>
+    <string name="chat_welcome">Zapytaj o swoje samochody, serwis, przejazdy lub statystyki jazdy.</string>
+    <string name="chat_question_hint">Napisz wiadomość…</string>
+    <string name="chat_send">Wyślij</string>
+</resources>

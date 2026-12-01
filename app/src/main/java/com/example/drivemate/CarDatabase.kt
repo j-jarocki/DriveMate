@@ -11,7 +11,7 @@ import com.example.drivemate.CarDao
 import com.example.drivemate.Trip
 import com.example.drivemate.TripDao
 
-@Database(entities = [Car::class, Trip::class], version = 4, exportSchema = false)
+@Database(entities = [Car::class, Trip::class], version = 5, exportSchema = false)
 abstract class CarDatabase : RoomDatabase() {
     abstract fun carDao(): CarDao
     abstract fun tripDao(): TripDao
@@ -27,7 +27,7 @@ abstract class CarDatabase : RoomDatabase() {
                     CarDatabase::class.java,
                     "car_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                 INSTANCE = instance
                 instance
@@ -49,6 +49,42 @@ abstract class CarDatabase : RoomDatabase() {
                 database.execSQL("CREATE INDEX IF NOT EXISTS index_trips_startTime ON trips(startTime)")
                 database.execSQL("CREATE INDEX IF NOT EXISTS index_trips_carId ON trips(carId)")
                 database.execSQL("CREATE INDEX IF NOT EXISTS index_trips_status ON trips(status)")
+            }
+        }
+
+        /**
+         * Normalize cars-table defaults for databases created fresh at v4.
+         * Older upgrade paths already added these defaults in migrations 1->2 and 2->3,
+         * while fresh v4 installs created the columns without SQL DEFAULT clauses.
+         */
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE cars_new (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "name TEXT NOT NULL, " +
+                        "mileage REAL NOT NULL, " +
+                        "lastInspectionDate INTEGER NOT NULL, " +
+                        "inspectionIntervalMonths INTEGER NOT NULL, " +
+                        "oilChangeMileage REAL NOT NULL DEFAULT 0.0, " +
+                        "oilIntervalKm INTEGER NOT NULL DEFAULT 0, " +
+                        "lastOilNotificationDate INTEGER, " +
+                        "lastInspectionNotificationDate INTEGER, " +
+                        "engineLevel INTEGER NOT NULL, " +
+                        "suspensionLevel INTEGER NOT NULL, " +
+                        "hasNitro INTEGER NOT NULL DEFAULT 0)"
+                )
+                database.execSQL(
+                    "INSERT INTO cars_new (id, name, mileage, lastInspectionDate, " +
+                        "inspectionIntervalMonths, oilChangeMileage, oilIntervalKm, " +
+                        "lastOilNotificationDate, lastInspectionNotificationDate, " +
+                        "engineLevel, suspensionLevel, hasNitro) " +
+                        "SELECT id, name, mileage, lastInspectionDate, inspectionIntervalMonths, " +
+                        "oilChangeMileage, oilIntervalKm, lastOilNotificationDate, " +
+                        "lastInspectionNotificationDate, engineLevel, suspensionLevel, hasNitro FROM cars"
+                )
+                database.execSQL("DROP TABLE cars")
+                database.execSQL("ALTER TABLE cars_new RENAME TO cars")
             }
         }
 

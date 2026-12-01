@@ -66,12 +66,9 @@ class RoomMigrationTest {
             databaseName
         )
             .addMigrations(
-                // Use the same registered production migrations as the app.
-                // getDatabase() uses the canonical database name, so this test
-                // opens a uniquely named isolated database through Room.
-                MIGRATION_1_2,
-                MIGRATION_2_3,
-                MIGRATION_3_4
+                CarDatabase.MIGRATION_1_2,
+                CarDatabase.MIGRATION_2_3,
+                CarDatabase.MIGRATION_3_4
             )
             .build()
 
@@ -110,30 +107,4 @@ class RoomMigrationTest {
         }
     }
 
-    private companion object {
-        // Keep the migration SQL in this test synchronized with CarDatabase.
-        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE cars ADD COLUMN oilChangeMileage REAL NOT NULL DEFAULT 0.0")
-                db.execSQL("ALTER TABLE cars ADD COLUMN oilIntervalKm INTEGER NOT NULL DEFAULT 0")
-                db.execSQL("ALTER TABLE cars ADD COLUMN lastOilNotificationDate INTEGER")
-                db.execSQL("ALTER TABLE cars ADD COLUMN lastInspectionNotificationDate INTEGER")
-            }
-        }
-        private val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE cars ADD COLUMN hasNitro INTEGER NOT NULL DEFAULT 0")
-                db.execSQL("UPDATE cars SET engineLevel = 1 WHERE engineLevel = 0")
-                db.execSQL("UPDATE cars SET suspensionLevel = 1 WHERE suspensionLevel = 0")
-            }
-        }
-        private val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("CREATE TABLE IF NOT EXISTS trips (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, carId INTEGER NOT NULL, carName TEXT NOT NULL, startTime INTEGER NOT NULL, endTime INTEGER, distanceKm REAL NOT NULL, durationMs INTEGER NOT NULL, maxSpeedKmh REAL NOT NULL, status TEXT NOT NULL)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_trips_startTime ON trips(startTime)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_trips_carId ON trips(carId)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_trips_status ON trips(status)")
-            }
-        }
-    }
 }

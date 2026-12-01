@@ -2,7 +2,7 @@
 import calendar
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -45,7 +45,7 @@ def _add_months(value, months: int):
 
 def calculate_service_status(car: dict, today=None) -> dict:
     """Derive service status only when the required source values are present."""
-    today = today or datetime.now(timezone.utc).date()
+    today = today or datetime.now().astimezone().date()
     result = {
         "car_id": car.get("id"),
         "name": car.get("name"),
@@ -73,7 +73,7 @@ def calculate_service_status(car: dict, today=None) -> dict:
         inspection_interval = int(car["inspectionIntervalMonths"])
         if last_inspection_ms <= 0 or inspection_interval <= 0:
             raise ValueError("invalid inspection service values")
-        last_inspection = datetime.fromtimestamp(last_inspection_ms / 1000, tz=timezone.utc).date()
+        last_inspection = datetime.fromtimestamp(last_inspection_ms / 1000).date()
         due_date = _add_months(last_inspection, inspection_interval)
         days_remaining = (due_date - today).days
         result.update({

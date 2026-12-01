@@ -35,6 +35,8 @@ class ChatActivity : AppCompatActivity() {
         send = findViewById(R.id.chatSend)
         progress = findViewById(R.id.chatProgress)
         provider = findViewById(R.id.aiProvider)
+        val historyPrefs = getSharedPreferences("ai_chat_history", MODE_PRIVATE)
+        transcript.text = historyPrefs.getString("transcript", getString(R.string.chat_welcome))
         provider.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             listOf("Auto", "Ollama", "Gemini"))
         val prefs = getSharedPreferences("ai_settings", MODE_PRIVATE)
@@ -94,6 +96,11 @@ class ChatActivity : AppCompatActivity() {
             send.isEnabled = true
             progress.visibility = View.GONE
         }
+    }
+
+    private fun saveTranscript() {
+        getSharedPreferences("ai_chat_history", MODE_PRIVATE).edit()
+            .putString("transcript", transcript.text.toString()).apply()
     }
 
     private fun currentLanguage(): String {

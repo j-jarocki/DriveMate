@@ -92,11 +92,11 @@ async def _ollama_turn(client: httpx.AsyncClient, model: str, messages: list[dic
     return response.json().get("message", {})
 
 
-async def _gemini_turn(client: httpx.AsyncClient, api_key: str, model: str, contents: list[dict]) -> dict:
+async def _gemini_turn(client: httpx.AsyncClient, api_key: str, model: str, contents: list[dict], language: str) -> dict:
     response = await client.post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         params={"key": api_key},
-        json={"system_instruction": {"parts": [{"text": _system_prompt("pl")}]},
+        json={"system_instruction": {"parts": [{"text": _system_prompt(language)}]},
               "contents": contents,
               "tools": [{"function_declarations": TOOL_DECLARATIONS}],
               "generationConfig": {"temperature": 0.3}},
@@ -153,7 +153,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                     contents = [{"role": "user", "parts": [{"text": question + "\n\nAPP_DATA_JSON:\n" + json.dumps(context, ensure_ascii=False)}]}]
                     called = []
                     for _ in range(6):
-                        content = await _gemini_turn(client, gemini_key, gemini_model, contents)
+                        content = await _gemini_turn(client, gemini_key, gemini_model, contents, language)
                         parts = content.get("parts", [])
                         function_calls = [p["functionCall"] for p in parts if "functionCall" in p]
                         if not function_calls:

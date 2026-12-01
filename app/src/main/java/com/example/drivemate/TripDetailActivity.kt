@@ -1,0 +1,34 @@
+package com.example.drivemate
+
+import android.os.Bundle
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.example.drivemate.data.CarDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class TripDetailActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_trip_detail)
+        val details = findViewById<TextView>(R.id.tripDetails)
+        val id = intent.getLongExtra("trip_id", -1L)
+        lifecycleScope.launch {
+            val trip = withContext(Dispatchers.IO) { CarDatabase.getDatabase(this@TripDetailActivity).tripDao().getTripById(id) }
+            if (trip == null) {
+                details.text = getString(R.string.trip_not_found)
+                return@launch
+            }
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+            val end = trip.endTime?.let { dateFormat.format(Date(it)) } ?: getString(R.string.trip_in_progress)
+            val minutes = trip.durationMs / 60000
+            details.text = getString(R.string.trip_detail_format, trip.carName,
+                dateFormat.format(Date(trip.startTime)), end, trip.distanceKm, minutes, trip.maxSpeedKmh, trip.status)
+        }
+    }
+}

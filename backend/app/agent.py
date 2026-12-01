@@ -108,7 +108,8 @@ async def _gemini_turn(client: httpx.AsyncClient, api_key: str, model: str, cont
 
 
 async def run_agent(question: str, language: str, provider: str, context: dict,
-                    ollama_url: str, ollama_model: str, gemini_key: str, gemini_model: str) -> tuple[str, str, list[str]]:
+                    ollama_url: str, ollama_model: str, gemini_key: str, gemini_model: str,
+                    history: list[dict] | None = None) -> tuple[str, str, list[str]]:
     provider = provider.lower()
     if provider not in {"ollama", "gemini", "auto"}:
         raise ValueError("provider must be ollama, gemini or auto")

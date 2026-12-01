@@ -63,7 +63,8 @@ data class ChatAnswer(val answer: String, val provider: String, val toolsUsed: L
 
 object AiChatApi {
     fun ask(question: String, language: String, provider: String, cars: org.json.JSONArray,
-            trips: org.json.JSONArray, conversationId: String = "main"): ChatAnswer {
+            trips: org.json.JSONArray, conversationId: String = "main",
+            history: org.json.JSONArray = org.json.JSONArray()): ChatAnswer {
         val appData = JSONObject().put("cars", cars).put("trips", trips)
         val body = JSONObject()
             .put("question", question)
@@ -71,6 +72,7 @@ object AiChatApi {
             .put("provider", provider.lowercase())
             .put("conversation_id", conversationId)
             .put("app_data", appData)
+            .put("history", history)
         val conn = (URL("${AiConfig.BASE_URL}/chat").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10000

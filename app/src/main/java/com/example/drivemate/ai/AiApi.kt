@@ -57,3 +57,39 @@ object AiApi {
     }
 }
 
+
+data class ChatAnswer(val answer: String, val provider: String, val toolsUsed: List<String>, val conversationId: String)
+
+object AiChatApi {
+    fun ask(question: String, language: String, provider: String, cars: org.json.JSONArray,
+            trips: org.json.JSONArray, conversationId: String = "main"): ChatAnswer {
+        val appData = JSONObject().put("cars", cars).put("trips", trips)
+        val body = JSONObject()
+            .put("question", question)
+            .put("language", language)
+            .put("provider", provider.lowercase())
+            .put("conversation_id", conversationId)
+            .put("app_data", appData)
+        val conn = (URL("${AiConfig.BASE_URL}/chat").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10000
+            readTimeout = 240000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (AiConfig.API_KEY.isNotEmpty()) setRequestProperty("X-API-Key", AiConfig.API_KEY)
+        }
+        try {
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw java.io.IOException("HTTP $code: $response")
+            val json = JSONObject(response)
+            val tools = json.optJSONArray("tools_used")
+            val used = buildList { if (tools != null) for (i in 0 until tools.length()) add(tools.getString(i)) }
+            return ChatAnswer(json.getString("answer"), json.optString("provider"), used, json.optString("conversation_id"))
+        } finally {
+            conn.disconnect()
+        }
+    }
+}

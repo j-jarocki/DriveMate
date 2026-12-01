@@ -38,7 +38,6 @@ class ChatActivity : AppCompatActivity() {
         provider = findViewById(R.id.aiProvider)
 
         val historyPrefs = getSharedPreferences("ai_chat_history", MODE_PRIVATE)
-        transcript.text = historyPrefs.getString("transcript", getString(R.string.chat_welcome))
         runCatching {
             val saved = JSONArray(historyPrefs.getString("messages", "[]"))
             for (i in 0 until saved.length()) {
@@ -50,11 +49,16 @@ class ChatActivity : AppCompatActivity() {
                 }
             }
         }
+        renderConversation()
 
-        provider.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-            listOf("Auto", "Ollama", "Gemini"))
+        provider.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            resources.getStringArray(R.array.chat_provider_options).toList()
+        )
         val prefs = getSharedPreferences("ai_settings", MODE_PRIVATE)
-        provider.setSelection(when (prefs.getString("provider", "auto")) {
+        val selectedProvider = prefs.getString("provider", "auto")
+        provider.setSelection(when (selectedProvider) {
             "ollama" -> 1
             "gemini" -> 2
             else -> 0
@@ -68,17 +72,37 @@ class ChatActivity : AppCompatActivity() {
         send.setOnClickListener { sendMessage() }
     }
 
+    private fun renderConversation() {
+        if (chatHistory.length() == 0) {
+            transcript.text = getString(R.string.chat_welcome)
+            return
+        }
+        transcript.text = buildString {
+            for (i in 0 until chatHistory.length()) {
+                val item = chatHistory.optJSONObject(i) ?: continue
+                val role = item.optString("role")
+                val content = item.optString("content")
+                if (content.isBlank()) continue
+                if (isNotEmpty()) append("\n\n")
+                append(if (role == "user") getString(R.string.chat_you) else getString(R.string.chat_assistant_name))
+                append(": ")
+                append(content)
+            }
+        }
+    }
+
     private fun sendMessage() {
         val text = question.text.toString().trim()
         if (text.isEmpty()) return
         val selected = listOf("auto", "ollama", "gemini").getOrElse(provider.selectedItemPosition) { "auto" }
         val previousHistory = JSONArray(chatHistory.toString())
         chatHistory.put(JSONObject().put("role", "user").put("content", text))
-        transcript.append("\n\nYou: $text")
+        renderConversation()
         saveConversation()
         question.text.clear()
         send.isEnabled = false
         progress.visibility = View.VISIBLE
+
         lifecycleScope.launch {
             val answer = runCatching {
                 withContext(Dispatchers.IO) {
@@ -106,11 +130,17 @@ class ChatActivity : AppCompatActivity() {
                 }
             }
             answer.onSuccess { result ->
-                transcript.append("\n\nDriveMate (${result.provider}): ${result.answer}")
                 chatHistory.put(JSONObject().put("role", "assistant").put("content", result.answer))
-                if (result.toolsUsed.isNotEmpty()) transcript.append("\nTools: ${result.toolsUsed.joinToString()}")
-            }.onFailure {
-                transcript.append("\n\nDriveMate: Could not reach the AI backend. ${it.message ?: ""}")
+                renderConversation()
+                if (result.toolsUsed.isNotEmpty()) {
+                    transcript.append("\n\n${getString(R.string.chat_tools_label)}: ${result.toolsUsed.joinToString()}")
+                }
+                getSharedPreferences("ai_chat_history", MODE_PRIVATE).edit()
+                    .putString("last_provider", result.provider).apply()
+            }.onFailure { error ->
+                transcript.append("\n\n${getString(R.string.chat_assistant_name)}: ")
+                transcript.append(getString(R.string.chat_backend_error))
+                error.message?.takeIf { it.isNotBlank() }?.let { transcript.append("\n$it") }
             }
             saveConversation()
             send.isEnabled = true
@@ -120,7 +150,6 @@ class ChatActivity : AppCompatActivity() {
 
     private fun saveConversation() {
         getSharedPreferences("ai_chat_history", MODE_PRIVATE).edit()
-            .putString("transcript", transcript.text.toString())
             .putString("messages", chatHistory.toString())
             .apply()
     }

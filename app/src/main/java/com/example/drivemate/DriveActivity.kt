@@ -79,12 +79,14 @@ class DriveActivity : AppCompatActivity() {
         setContentView(R.layout.activity_drive)
 
         db = CarDatabase.getDatabase(this)
-        lifecycleScope.launch(Dispatchers.IO) {
-            val prefs = getSharedPreferences("app_stats", Context.MODE_PRIVATE)
-            val partialKm = prefs.getFloat("current_trip_km", 0f).toDouble().coerceAtLeast(0.0)
-            val partialSpeed = prefs.getFloat("current_trip_max_speed", 0f)
-            db.tripDao().markOrphanedTripsInterrupted(System.currentTimeMillis(), partialKm, partialSpeed)
-            prefs.edit().putFloat("current_trip_km", 0f).putFloat("current_trip_max_speed", 0f).apply()
+        if (!DriveSession.isDriving) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val prefs = getSharedPreferences("app_stats", Context.MODE_PRIVATE)
+                val partialKm = prefs.getFloat("current_trip_km", 0f).toDouble().coerceAtLeast(0.0)
+                val partialSpeed = prefs.getFloat("current_trip_max_speed", 0f)
+                db.tripDao().markOrphanedTripsInterrupted(System.currentTimeMillis(), partialKm, partialSpeed)
+                prefs.edit().putFloat("current_trip_km", 0f).putFloat("current_trip_max_speed", 0f).apply()
+            }
         }
         carSpinner = findViewById(R.id.carSpinner)
         startButton = findViewById(R.id.startDriveButton)

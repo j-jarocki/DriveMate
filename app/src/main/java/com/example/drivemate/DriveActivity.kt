@@ -186,37 +186,55 @@ class DriveActivity : AppCompatActivity() {
     }
 
     private fun startDriving(car: Car) {
-        val preferencesSaved = getSharedPreferences("app_stats", Context.MODE_PRIVATE)
-            .edit()
-            .putFloat("current_trip_km", 0f)
-            .commit()
-
-        if (!preferencesSaved) {
-            Toast.makeText(this, getString(R.string.trip_start_failed), Toast.LENGTH_LONG).show()
-            return
-        }
-
-        DriveSession.isDriving = true
-        DriveSession.isStopping = false
-        DriveSession.totalDistance = 0.0
-        DriveSession.selectedCarId = car.id
-        DriveSession.maxSpeed = 0f
-
-        renderDrivingControls()
-        updateDistanceText()
-
-        try {
-            val serviceIntent = Intent(this, DriveService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ContextCompat.startForegroundService(this, serviceIntent)
-            } else {
-                startService(serviceIntent)
+        lifecycleScope.launch {
+            val tripId = withContext(Dispatchers.IO) {
+                db.tripDao().insert(Trip(
+                    carId = car.id,
+                    carName = car.name,
+                    startTime = System.currentTimeMillis()
+                ))
             }
-        } catch (error: Exception) {
-            DriveSession.isDriving = false
+            val preferencesSaved = getSharedPreferences("app_stats", Context.MODE_PRIVATE)
+                .edit().putFloat("current_trip_km", 0f).commit()
+            if (!preferencesSaved) {
+                withContext(Dispatchers.IO) {
+                    db.tripDao().getTripById(tripId)?.let {
+                        db.tripDao().update(it.copy(status = Trip.STATUS_INTERRUPTED, endTime = System.currentTimeMillis()))
+                    }
+                }
+                Toast.makeText(this@DriveActivity, getString(R.string.trip_start_failed), Toast.LENGTH_LONG).show()
+                return@launch
+            }
+
+            DriveSession.isDriving = true
             DriveSession.isStopping = false
+            DriveSession.totalDistance = 0.0
+            DriveSession.selectedCarId = car.id
+            DriveSession.maxSpeed = 0f
+            DriveSession.activeTripId = tripId
+
             renderDrivingControls()
-            Toast.makeText(this, getString(R.string.trip_start_failed), Toast.LENGTH_LONG).show()
+            updateDistanceText()
+
+            try {
+                val serviceIntent = Intent(this@DriveActivity, DriveService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    ContextCompat.startForegroundService(this@DriveActivity, serviceIntent)
+                } else {
+                    startService(serviceIntent)
+                }
+            } catch (error: Exception) {
+                DriveSession.isDriving = false
+                DriveSession.isStopping = false
+                DriveSession.activeTripId = -1L
+                withContext(Dispatchers.IO) {
+                    db.tripDao().getTripById(tripId)?.let {
+                        db.tripDao().update(it.copy(status = Trip.STATUS_INTERRUPTED, endTime = System.currentTimeMillis()))
+                    }
+                }
+                renderDrivingControls()
+                Toast.makeText(this@DriveActivity, getString(R.string.trip_start_failed), Toast.LENGTH_LONG).show()
+            }
         }
     }
 

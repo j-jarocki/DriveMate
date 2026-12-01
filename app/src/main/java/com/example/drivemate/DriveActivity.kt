@@ -81,11 +81,21 @@ class DriveActivity : AppCompatActivity() {
         db = CarDatabase.getDatabase(this)
         if (!DriveSession.isDriving) {
             lifecycleScope.launch(Dispatchers.IO) {
-                val prefs = getSharedPreferences("app_stats", Context.MODE_PRIVATE)
-                val partialKm = prefs.getFloat("current_trip_km", 0f).toDouble().coerceAtLeast(0.0)
-                val partialSpeed = prefs.getFloat("current_trip_max_speed", 0f)
-                db.tripDao().markOrphanedTripsInterrupted(System.currentTimeMillis(), partialKm, partialSpeed)
-                prefs.edit().putFloat("current_trip_km", 0f).putFloat("current_trip_max_speed", 0f).apply()
+                val activeTrip = db.tripDao().getActiveTrip()
+                if (activeTrip != null) {
+                    val prefs = getSharedPreferences("app_stats", Context.MODE_PRIVATE)
+                    val endedAt = System.currentTimeMillis()
+                    val partialKm = prefs.getFloat("current_trip_km", 0f).toDouble().coerceAtLeast(0.0)
+                    val partialSpeed = prefs.getFloat("current_trip_max_speed", 0f) * 3.6f
+                    db.tripDao().markInterrupted(
+                        tripId = activeTrip.id,
+                        endTime = endedAt,
+                        distanceKm = partialKm,
+                        durationMs = (endedAt - activeTrip.startTime).coerceAtLeast(0L),
+                        maxSpeedKmh = partialSpeed
+                    )
+                    prefs.edit().putFloat("current_trip_km", 0f).putFloat("current_trip_max_speed", 0f).apply()
+                }
             }
         }
         carSpinner = findViewById(R.id.carSpinner)

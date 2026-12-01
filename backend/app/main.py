@@ -10,6 +10,8 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from .agent import run_agent
+
 load_dotenv()
 
 logging.basicConfig(level=logging.INFO)
@@ -544,3 +546,66 @@ async def ask(
         source=source,
         weather_ok=weather_ok,
     )
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    language: str = Field(default="pl", max_length=10)
+    provider: str = Field(default="auto", max_length=20)
+    conversation_id: str = Field(default="default", max_length=100)
+    app_data: dict = Field(default_factory=dict)
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    provider: str
+    tools_used: list[str]
+    conversation_id: str
+
+
+@app.get("/ai/config")
+async def ai_config(x_api_key: Optional[str] = Header(default=None, alias="X-API-Key")):
+    check_api_key(x_api_key)
+    return {
+        "default_provider": AI_PROVIDER,
+        "providers": {
+            "ollama": bool(OLLAMA_MODEL),
+            "gemini": bool(GEMINI_API_KEY),
+            "auto": True,
+        },
+        "ollama_model": OLLAMA_MODEL or None,
+        "gemini_model": GEMINI_MODEL if GEMINI_API_KEY else None,
+    }
+
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat(
+    request: ChatRequest,
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+    x_ai_provider: Optional[str] = Header(default=None, alias="X-AI-Provider"),
+):
+    check_api_key(x_api_key)
+    provider = (x_ai_provider or request.provider or "auto").strip().lower()
+    language = "en" if request.language.lower().startswith("en") else "pl"
+    try:
+        answer, used_provider, tools_used = await run_agent(
+            question=request.question,
+            language=language,
+            provider=provider,
+            context=request.app_data,
+            ollama_url=OLLAMA_BASE_URL,
+            ollama_model=OLLAMA_MODEL,
+            gemini_key=GEMINI_API_KEY,
+            gemini_model=GEMINI_MODEL,
+        )
+        return ChatResponse(
+            answer=answer,
+            provider=used_provider,
+            tools_used=tools_used,
+            conversation_id=request.conversation_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Błąd agenta DriveMate")
+        raise HTTPException(status_code=502, detail="Agent AI nie mógł wygenerować odpowiedzi.") from exc

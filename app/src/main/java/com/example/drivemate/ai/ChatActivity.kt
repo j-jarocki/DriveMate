@@ -1,0 +1,104 @@
+package com.example.drivemate.ai
+
+import android.os.Bundle
+import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ProgressBar
+import android.widget.Spinner
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.lifecycle.lifecycleScope
+import com.example.drivemate.R
+import com.example.drivemate.data.CarDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+class ChatActivity : AppCompatActivity() {
+    private lateinit var transcript: TextView
+    private lateinit var question: EditText
+    private lateinit var send: Button
+    private lateinit var progress: ProgressBar
+    private lateinit var provider: Spinner
+    private val conversationId = "main"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_chat)
+        transcript = findViewById(R.id.chatTranscript)
+        question = findViewById(R.id.chatQuestion)
+        send = findViewById(R.id.chatSend)
+        progress = findViewById(R.id.chatProgress)
+        provider = findViewById(R.id.aiProvider)
+        provider.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            listOf("Auto", "Ollama", "Gemini"))
+        val prefs = getSharedPreferences("ai_settings", MODE_PRIVATE)
+        provider.setSelection(when (prefs.getString("provider", "auto")) {
+            "ollama" -> 1
+            "gemini" -> 2
+            else -> 0
+        })
+        provider.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                prefs.edit().putString("provider", listOf("auto", "ollama", "gemini")[position]).apply()
+            }
+        }
+        send.setOnClickListener { sendMessage() }
+    }
+
+    private fun sendMessage() {
+        val text = question.text.toString().trim()
+        if (text.isEmpty()) return
+        val selected = listOf("auto", "ollama", "gemini").getOrElse(provider.selectedItemPosition) { "auto" }
+        transcript.append("\n\nYou: $text")
+        question.text.clear()
+        send.isEnabled = false
+        progress.visibility = View.VISIBLE
+        lifecycleScope.launch {
+            val answer = runCatching {
+                withContext(Dispatchers.IO) {
+                    val db = CarDatabase.getDatabase(this@ChatActivity)
+                    val cars = db.carDao().getAllCars()
+                    val trips = db.tripDao().getAllTrips()
+                    val carsJson = JSONArray().apply {
+                        cars.forEach { c ->
+                            put(JSONObject().put("id", c.id).put("name", c.name).put("mileage", c.mileage)
+                                .put("oilChangeMileage", c.oilChangeMileage).put("oilIntervalKm", c.oilIntervalKm)
+                                .put("inspectionIntervalMonths", c.inspectionIntervalMonths)
+                                .put("lastInspectionDate", c.lastInspectionDate))
+                        }
+                    }
+                    val tripsJson = JSONArray().apply {
+                        trips.forEach { t ->
+                            put(JSONObject().put("id", t.id).put("carId", t.carId).put("carName", t.carName)
+                                .put("startTime", t.startTime).put("endTime", t.endTime)
+                                .put("distanceKm", t.distanceKm).put("durationMs", t.durationMs)
+                                .put("maxSpeedKmh", t.maxSpeedKmh).put("status", t.status))
+                        }
+                    }
+                    AiChatApi.ask(text, currentLanguage(), selected, carsJson, tripsJson, conversationId)
+                }
+            }
+            answer.onSuccess { result ->
+                transcript.append("\n\nDriveMate (${result.provider}): ${result.answer}")
+                if (result.toolsUsed.isNotEmpty()) transcript.append("\nTools: ${result.toolsUsed.joinToString()}")
+            }.onFailure {
+                transcript.append("\n\nDriveMate: Could not reach the AI backend. ${it.message ?: ""}")
+            }
+            send.isEnabled = true
+            progress.visibility = View.GONE
+        }
+    }
+
+    private fun currentLanguage(): String {
+        val app = AppCompatDelegate.getApplicationLocales().get(0)?.language
+        val lang = app ?: resources.configuration.locales[0]?.language
+        return if (lang?.startsWith("en", true) == true) "en" else "pl"
+    }
+}

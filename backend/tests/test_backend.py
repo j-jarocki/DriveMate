@@ -113,7 +113,12 @@ class ProviderSelectionTests(unittest.TestCase):
 
 class ApiTests(unittest.TestCase):
     def setUp(self):
+        self.api_key_patch = patch.object(main, "DRIVEMATE_API_KEY", "")
+        self.api_key_patch.start()
         self.client = TestClient(main.app)
+
+    def tearDown(self):
+        self.api_key_patch.stop()
 
     def test_health_endpoint(self):
         response = self.client.get("/health")

@@ -127,6 +127,17 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
         if role in {"user", "assistant"} and isinstance(content, str) and content.strip():
             safe_history.append({"role": role, "content": content.strip()[:2000]})
 
+    # Gemini requires a user turn first and alternating user/model turns.
+    gemini_history = []
+    for item in safe_history:
+        role = "user" if item["role"] == "user" else "model"
+        if not gemini_history and role != "user":
+            continue
+        if gemini_history and gemini_history[-1]["role"] == role:
+            gemini_history[-1]["parts"][0]["text"] += "\\n\\n" + item["content"]
+        else:
+            gemini_history.append({"role": role, "parts": [{"text": item["content"]}]})
+
     app_data_text = json.dumps(context, ensure_ascii=False)
     current_user_text = question + "\\n\\nAPP_DATA_JSON:\\n" + app_data_text
     errors = []
@@ -136,8 +147,9 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                 if not ollama_model:
                     raise RuntimeError("OLLAMA_MODEL is not configured")
                 async with httpx.AsyncClient(base_url=ollama_url.rstrip("/"), timeout=180) as client:
-                    messages = [{"role": "system", "content": _system_prompt(language)},
-                                {"role": "user", "content": question + "\n\nAPP_DATA_JSON:\n" + json.dumps(context, ensure_ascii=False)}]
+                    messages = ([{"role": "system", "content": _system_prompt(language)}]
+                                + safe_history
+                                + [{"role": "user", "content": current_user_text}])
                     called = []
                     for _ in range(6):
                         message = await _ollama_turn(client, ollama_model, messages)
@@ -163,7 +175,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                 if not gemini_key:
                     raise RuntimeError("GEMINI_API_KEY is not configured")
                 async with httpx.AsyncClient(timeout=180) as client:
-                    contents = [{"role": "user", "parts": [{"text": question + "\n\nAPP_DATA_JSON:\n" + json.dumps(context, ensure_ascii=False)}]}]
+                    contents = gemini_history + [{"role": "user", "parts": [{"text": current_user_text}]}]
                     called = []
                     for _ in range(6):
                         content = await _gemini_turn(client, gemini_key, gemini_model, contents, language)

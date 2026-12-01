@@ -27,9 +27,15 @@ interface TripDao {
 
     @Query("""
         UPDATE trips SET status = 'INTERRUPTED', endTime = :endTime,
-        distanceKm = :distanceKm, durationMs = endTime - startTime,
+        distanceKm = :distanceKm, durationMs = :durationMs,
         maxSpeedKmh = :maxSpeedKmh
-        WHERE status = 'IN_PROGRESS'
+        WHERE id = :tripId AND status = 'IN_PROGRESS'
     """)
-    suspend fun markOrphanedTripsInterrupted(endTime: Long, distanceKm: Double, maxSpeedKmh: Float)
+    suspend fun markInterrupted(
+        tripId: Long,
+        endTime: Long,
+        distanceKm: Double,
+        durationMs: Long,
+        maxSpeedKmh: Float
+    )
 }

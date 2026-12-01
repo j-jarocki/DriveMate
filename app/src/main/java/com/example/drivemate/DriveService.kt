@@ -40,6 +40,7 @@ object DriveSession {
     @Volatile var totalDistance: Double = 0.0
     @Volatile var selectedCarId: Int = -1
     @Volatile var maxSpeed: Float = 0f
+    @Volatile var activeTripId: Long = -1L
 }
 
 class DriveService : Service(), SensorEventListener {
@@ -239,11 +240,26 @@ class DriveService : Service(), SensorEventListener {
             }
 
             withContext(Dispatchers.IO) {
+                val database = CarDatabase.getDatabase(applicationContext)
+                if (DriveSession.activeTripId != -1L) {
+                    val trip = database.tripDao().getTripById(DriveSession.activeTripId)
+                    if (trip != null && trip.status == Trip.STATUS_IN_PROGRESS) {
+                        val endedAt = System.currentTimeMillis()
+                        database.tripDao().update(trip.copy(
+                            endTime = endedAt,
+                            distanceKm = finalDistanceKm,
+                            durationMs = (endedAt - trip.startTime).coerceAtLeast(0L),
+                            maxSpeedKmh = finalMaxSpeed * 3.6f,
+                            status = Trip.STATUS_COMPLETED
+                        ))
+                    }
+                }
                 saveFinalStats(finalDistanceKm, finalPenalties, finalMaxSpeed, finalCarId, carUpdated)
             }
 
             DriveSession.isDriving = false
             DriveSession.isStopping = false
+            DriveSession.activeTripId = -1L
 
             LocalBroadcastManager.getInstance(this@DriveService).sendBroadcast(
                 Intent(ACTION_TRIP_FINISHED)

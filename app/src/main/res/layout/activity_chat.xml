@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/chat_provider_label" android:textStyle="bold"/>
+    <Spinner android:id="@+id/aiProvider" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <ProgressBar android:id="@+id/chatProgress" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:visibility="gone"/>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <TextView android:id="@+id/chatTranscript" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textSize="16sp" android:text="@string/chat_welcome"/>
+    </ScrollView>
+    <EditText android:id="@+id/chatQuestion" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:hint="@string/chat_question_hint"
+        android:inputType="textCapSentences|textMultiLine" android:maxLength="2000"/>
+    <Button android:id="@+id/chatSend" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/chat_send"/>
+</LinearLayout>

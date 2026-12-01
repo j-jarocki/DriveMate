@@ -117,8 +117,10 @@ def execute_tool(name: str, args: dict, context: dict) -> dict:
         distance = sum(float(t.get("distanceKm") or 0) for t in completed)
         duration = sum(int(t.get("durationMs") or 0) for t in completed)
         speeds = [float(t.get("maxSpeedKmh") or 0) for t in completed]
+        average_speed = distance / (duration / 3_600_000) if duration > 0 else 0.0
         return {"completed_trips": len(completed), "total_distance_km": round(distance, 2),
-                "total_duration_ms": duration, "highest_recorded_speed_kmh": max(speeds, default=0)}
+                "total_duration_ms": duration, "average_speed_kmh": round(average_speed, 2),
+                "highest_recorded_speed_kmh": max(speeds, default=0)}
     return {"error": f"Unknown tool: {name}"}
 
 

@@ -20,7 +20,7 @@ import java.io.File
 class RoomMigrationTest {
 
     @Test
-    fun migration3To4_preservesCarsAndCreatesTripTableAndIndexes() {
+    fun migration3To5_preservesCarsAndCreatesTripTableAndIndexes() {
         val testContext = InstrumentationRegistry.getInstrumentation().context
         val databaseName = "drivemate_migration_test.db"
         testContext.deleteDatabase(databaseName)
@@ -68,7 +68,8 @@ class RoomMigrationTest {
             .addMigrations(
                 CarDatabase.MIGRATION_1_2,
                 CarDatabase.MIGRATION_2_3,
-                CarDatabase.MIGRATION_3_4
+                CarDatabase.MIGRATION_3_4,
+                CarDatabase.MIGRATION_4_5
             )
             .build()
 

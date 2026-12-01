@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_you">You</string>
+    <string name="chat_assistant_name">DriveMate</string>
+    <string name="chat_tools_label">Tools</string>
+    <string name="chat_backend_error">Could not reach the AI backend.</string>
+    <string-array name="chat_provider_options">
+        <item>Auto</item>
+        <item>Ollama</item>
+        <item>Gemini</item>
+    </string-array>
+    <string name="trip_status_completed">Completed</string>
+    <string name="trip_status_in_progress">In progress</string>
+    <string name="trip_status_unknown">Unknown</string>
+</resources>

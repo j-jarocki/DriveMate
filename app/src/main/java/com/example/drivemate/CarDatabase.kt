@@ -45,10 +45,10 @@ abstract class CarDatabase : RoomDatabase() {
 
         private val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL(\"CREATE TABLE IF NOT EXISTS trips (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, carId INTEGER NOT NULL, carName TEXT NOT NULL, startTime INTEGER NOT NULL, endTime INTEGER, distanceKm REAL NOT NULL, durationMs INTEGER NOT NULL, maxSpeedKmh REAL NOT NULL, status TEXT NOT NULL)\")
-                database.execSQL(\"CREATE INDEX IF NOT EXISTS index_trips_startTime ON trips(startTime)\")
-                database.execSQL(\"CREATE INDEX IF NOT EXISTS index_trips_carId ON trips(carId)\")
-                database.execSQL(\"CREATE INDEX IF NOT EXISTS index_trips_status ON trips(status)\")
+                database.execSQL("CREATE TABLE IF NOT EXISTS trips (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, carId INTEGER NOT NULL, carName TEXT NOT NULL, startTime INTEGER NOT NULL, endTime INTEGER, distanceKm REAL NOT NULL, durationMs INTEGER NOT NULL, maxSpeedKmh REAL NOT NULL, status TEXT NOT NULL)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_trips_startTime ON trips(startTime)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_trips_carId ON trips(carId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_trips_status ON trips(status)")
             }
         }
 

@@ -12,4 +12,10 @@
     <string name="trip_status_completed">Zakończony</string>
     <string name="trip_status_in_progress">W trakcie</string>
     <string name="trip_status_unknown">Nieznany</string>
+
+    <string name="trip_history_title">Historia przejazdów</string>
+    <string name="trip_history_empty">Nie zapisano jeszcze żadnych przejazdów.</string>
+    <string name="trip_not_found">Nie znaleziono przejazdu.</string>
+    <string name="trip_in_progress">W trakcie</string>
+    <string name="trip_detail_format">Pojazd: %1$s\nPoczątek: %2$s\nKoniec: %3$s\nDystans: %4$.2f km\nCzas trwania: %5$d min\nMaksymalna prędkość: %6$.1f km/h\nStatus: %7$s</string>
 </resources>

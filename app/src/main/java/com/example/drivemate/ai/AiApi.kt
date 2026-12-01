@@ -16,7 +16,7 @@ data class AiAnswer(val answer: String, val warnings: List<RoadWarning>, val sou
 
 /** Prosty klient REST bez dodatkowych zaleÄąÄ˝noÄąâ€şci (HttpURLConnection + org.json). WoÄąâ€šaĂ„â€ˇ z Dispatchers.IO. */
 object AiApi {
-    fun ask(latitude: Double, longitude: Double, question: String, hours: Int = 3, language: String = "pl"): AiAnswer {
+    fun ask(latitude: Double, longitude: Double, question: String, hours: Int = 3, language: String = "pl", provider: String = "auto"): AiAnswer {
         val body = JSONObject()
             .put("latitude", latitude).put("longitude", longitude)
             .put("question", question)
@@ -30,6 +30,7 @@ object AiApi {
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (AiConfig.API_KEY.isNotEmpty()) setRequestProperty("X-API-Key", AiConfig.API_KEY)
+            setRequestProperty("X-AI-Provider", provider.lowercase())
         }
         try {
             conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }

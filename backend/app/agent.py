@@ -134,12 +134,35 @@ def _system_prompt(language: str) -> str:
     )
 
 
+def _ollama_tool_declarations() -> list[dict]:
+    """Ollama expects standard lowercase JSON Schema type names."""
+    def normalize(value):
+        if isinstance(value, dict):
+            return {
+                key: (item.lower() if key == "type" and isinstance(item, str) else normalize(item))
+                for key, item in value.items()
+            }
+        if isinstance(value, list):
+            return [normalize(item) for item in value]
+        return value
+
+    return [
+        {
+            "type": "function",
+            "function": {
+                "name": tool["name"],
+                "description": tool["description"],
+                "parameters": normalize(tool["parameters"]),
+            },
+        }
+        for tool in TOOL_DECLARATIONS
+    ]
+
+
 async def _ollama_turn(client: httpx.AsyncClient, model: str, messages: list[dict]) -> dict:
     response = await client.post("/api/chat", json={
-        "model": model, "messages": messages, "tools": [
-            {"type": "function", "function": {"name": t["name"], "description": t["description"],
-             "parameters": t["parameters"]}} for t in TOOL_DECLARATIONS
-        ], "stream": False, "options": {"temperature": 0.3}
+        "model": model, "messages": messages, "tools": _ollama_tool_declarations(),
+        "stream": False, "options": {"temperature": 0.3}
     })
     response.raise_for_status()
     return response.json().get("message", {})

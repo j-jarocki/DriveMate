@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from app import main
-from app.agent import execute_tool
+from app.agent import calculate_service_status, execute_tool
 
 
 SAMPLE_CARS = [

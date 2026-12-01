@@ -17,3 +17,6 @@ backend/.env
 backend/.venv/
 backend/**/__pycache__/
 backend/**/*.pyc
+
+# Android Studio project-local metadata
+.idea/

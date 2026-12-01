@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
+import androidx.room.withTransaction
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.example.drivemate.data.CarDatabase
 import com.example.drivemate.scoring.DistanceRank
@@ -222,38 +223,35 @@ class DriveService : Service(), SensorEventListener {
 
         serviceScope.launch {
             val carUpdated = withContext(Dispatchers.IO) {
-                if (finalCarId == -1) {
-                    false
-                } else {
-                    runCatching {
-                        val database = CarDatabase.getDatabase(applicationContext)
-                        val car = database.carDao().getCarById(finalCarId)
-                        if (car == null) {
+                runCatching {
+                    val database = CarDatabase.getDatabase(applicationContext)
+                    database.withTransaction {
+                        val tripId = DriveSession.activeTripId
+                        val trip = if (tripId != -1L) database.tripDao().getTripById(tripId) else null
+                        if (trip == null || trip.status != Trip.STATUS_IN_PROGRESS) {
                             false
                         } else {
-                            car.mileage += finalDistanceKm
-                            database.carDao().update(car)
-                            true
+                            val car = database.carDao().getCarById(finalCarId)
+                            val updated = if (car != null) {
+                                car.mileage += finalDistanceKm
+                                database.carDao().update(car)
+                                true
+                            } else false
+                            val endedAt = System.currentTimeMillis()
+                            database.tripDao().update(trip.copy(
+                                endTime = endedAt,
+                                distanceKm = finalDistanceKm,
+                                durationMs = (endedAt - trip.startTime).coerceAtLeast(0L),
+                                maxSpeedKmh = finalMaxSpeed * 3.6f,
+                                status = Trip.STATUS_COMPLETED
+                            ))
+                            updated
                         }
-                    }.getOrDefault(false)
-                }
+                    }
+                }.getOrDefault(false)
             }
 
             withContext(Dispatchers.IO) {
-                val database = CarDatabase.getDatabase(applicationContext)
-                if (DriveSession.activeTripId != -1L) {
-                    val trip = database.tripDao().getTripById(DriveSession.activeTripId)
-                    if (trip != null && trip.status == Trip.STATUS_IN_PROGRESS) {
-                        val endedAt = System.currentTimeMillis()
-                        database.tripDao().update(trip.copy(
-                            endTime = endedAt,
-                            distanceKm = finalDistanceKm,
-                            durationMs = (endedAt - trip.startTime).coerceAtLeast(0L),
-                            maxSpeedKmh = finalMaxSpeed * 3.6f,
-                            status = Trip.STATUS_COMPLETED
-                        ))
-                    }
-                }
                 saveFinalStats(finalDistanceKm, finalPenalties, finalMaxSpeed, finalCarId, carUpdated)
             }
 

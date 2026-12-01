@@ -147,6 +147,7 @@ class DriveService : Service(), SensorEventListener {
 
                     if (location.hasSpeed() && location.speed >= 0f && location.speed > DriveSession.maxSpeed) {
                         DriveSession.maxSpeed = location.speed
+                        persistCurrentTripDistance()
                     }
 
                     val previous = lastLocation
@@ -185,6 +186,7 @@ class DriveService : Service(), SensorEventListener {
         getSharedPreferences("app_stats", Context.MODE_PRIVATE)
             .edit()
             .putFloat("current_trip_km", DriveSession.totalDistance.toFloat())
+            .putFloat("current_trip_max_speed", DriveSession.maxSpeed)
             .apply()
     }
 

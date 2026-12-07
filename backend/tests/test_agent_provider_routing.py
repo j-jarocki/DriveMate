@@ -14,6 +14,67 @@ def status_error(code: int) -> httpx.HTTPStatusError:
 
 
 class ProviderRoutingTests(unittest.IsolatedAsyncioTestCase):
+
+    async def test_successful_fallback_reports_actual_model_and_reason(self):
+        seen = []
+
+        async def gemini(client, key, model, contents, language):
+            seen.append(model)
+            if model == "primary":
+                raise status_error(503)
+            return {"parts": [{"text": "Dziala."}]}
+
+        metadata = {}
+        with patch("app.agent._gemini_turn", side_effect=gemini):
+            answer, provider, _ = await run_agent(
+                question="test", language="pl", provider="auto", context={"cars": [], "trips": []},
+                ollama_url="http://127.0.0.1:11434", ollama_model="qwen3:8b",
+                gemini_key="key", gemini_model="primary", gemini_alt_model="alternate",
+                metadata=metadata,
+            )
+
+        self.assertEqual((answer, provider), ("Dziala.", "gemini"))
+        self.assertEqual(metadata["model"], "alternate")
+        self.assertTrue(metadata["fallback_used"])
+        self.assertEqual(metadata["requested_provider"], "auto")
+        self.assertIn("HTTPStatusError", metadata["fallback_reason"])
+
+    async def test_forced_gemini_fallback_can_be_disabled(self):
+        async def gemini(*args, **kwargs):
+            raise status_error(503)
+
+        with patch("app.agent._gemini_turn", side_effect=gemini), \\
+             patch("app.agent._ollama_turn") as local:
+            with self.assertRaises(httpx.HTTPStatusError):
+                await run_agent(
+                    question="test", language="pl", provider="gemini", context={"cars": [], "trips": []},
+                    ollama_url="http://127.0.0.1:11434", ollama_model="qwen3:8b",
+                    gemini_key="key", gemini_model="primary", gemini_alt_model="",
+                    gemini_fallback_to_ollama=False,
+                )
+        local.assert_not_called()
+
+    async def test_gemini_retry_uses_retry_after_and_does_not_retry_http_500(self):
+        import asyncio
+        from app.agent import _gemini_turn
+
+        request = httpx.Request("POST", "https://generativelanguage.googleapis.com/test")
+        overloaded = httpx.Response(503, headers={"Retry-After": "0"}, request=request)
+        ok = httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}, request=request)
+        client = unittest.mock.AsyncMock()
+        client.post.side_effect = [overloaded, ok]
+        with patch("app.agent.asyncio.sleep", new=unittest.mock.AsyncMock()) as sleep, \\
+             patch("app.agent.random.uniform", return_value=0.0):
+            result = await _gemini_turn(client, "secret", "model", [], "pl")
+        self.assertEqual(result["parts"][0]["text"], "ok")
+        self.assertEqual(client.post.await_count, 2)
+        sleep.assert_awaited_once_with(0.0)
+
+        server_error = httpx.Response(500, request=request)
+        client.post = unittest.mock.AsyncMock(return_value=server_error)
+        with self.assertRaises(httpx.HTTPStatusError):
+            await _gemini_turn(client, "secret", "model", [], "pl")
+        self.assertEqual(client.post.await_count, 1)
     async def test_auto_starts_with_gemini_then_uses_alternate_model(self):
         seen = []
 

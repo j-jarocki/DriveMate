@@ -569,6 +569,10 @@ class ChatResponse(BaseModel):
     provider: str
     tools_used: list[str]
     conversation_id: str
+    model: Optional[str] = None
+    requested_provider: Optional[str] = None
+    fallback_used: Optional[bool] = None
+    fallback_reason: Optional[str] = None
 
 
 @app.get("/ai/config")
@@ -595,6 +599,7 @@ async def chat(
     check_api_key(x_api_key)
     provider = (x_ai_provider or request.provider or "auto").strip().lower()
     language = "en" if request.language.lower().startswith("en") else "pl"
+    run_metadata: dict = {}
     try:
         answer, used_provider, tools_used = await run_agent(
             question=request.question,
@@ -609,12 +614,17 @@ async def chat(
             gemini_alt_model=GEMINI_ALT_MODEL,
             gemini_fallback_to_ollama=GEMINI_MODE_FALLBACK_TO_OLLAMA,
             auto_order=LLM_AUTO_ORDER,
+            metadata=run_metadata,
         )
         return ChatResponse(
             answer=answer,
             provider=used_provider,
             tools_used=tools_used,
             conversation_id=request.conversation_id,
+            model=run_metadata.get("model"),
+            requested_provider=run_metadata.get("requested_provider", provider),
+            fallback_used=run_metadata.get("fallback_used", False),
+            fallback_reason=run_metadata.get("fallback_reason"),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

@@ -4,11 +4,13 @@ import calendar
 import json
 import logging
 import os
+import random
 import sys
 from pathlib import Path
 
 from .process_utils import run_process_with_timeout
-from datetime import datetime
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -294,20 +296,45 @@ async def _gemini_turn(client: httpx.AsyncClient, api_key: str, model: str, cont
         "generationConfig": {"temperature": 0.3},
     }
 
-    # Gemini can return transient 429/5xx responses. Retry a small, bounded number
-    # of times; authentication, permission and request errors are not retried.
+def _retry_after_seconds(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        return max(0.0, float(value))
+    except ValueError:
+        try:
+            retry_at = parsedate_to_datetime(value)
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=timezone.utc)
+            return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+
+async def _gemini_turn(client: httpx.AsyncClient, api_key: str, model: str, contents: list[dict], language: str) -> dict:
+    # Send the API key in a header, never in the URL (URLs may be written to logs).
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    payload = {
+        "system_instruction": {"parts": [{"text": _system_prompt(language)}]},
+        "contents": contents,
+        "tools": [{"function_declarations": TOOL_DECLARATIONS}],
+        "generationConfig": {"temperature": 0.3},
+    }
+
+    # Retry only the transient status codes agreed for DriveMate. Do not retry
+    # 400/401/403/404/422; respect Retry-After (including HTTP-date) and add jitter.
     for attempt in range(3):
         response = await client.post(
             url,
             headers={"x-goog-api-key": api_key},
             json=payload,
         )
-        if response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
-            retry_after = response.headers.get("Retry-After")
-            try:
-                delay = min(max(float(retry_after), 0.0), 8.0) if retry_after else 2 ** attempt
-            except ValueError:
-                delay = 2 ** attempt
+        if response.status_code in {429, 502, 503, 504} and attempt < 2:
+            retry_after = _retry_after_seconds(response.headers.get("Retry-After"))
+            if retry_after is not None and retry_after > 8.0:
+                break  # do not violate a long Retry-After; let provider failover handle it
+            delay = retry_after if retry_after is not None else float(2 ** attempt)
+            delay += random.uniform(0.0, min(0.25, delay * 0.1))
             await asyncio.sleep(delay)
             continue
         response.raise_for_status()
@@ -315,6 +342,7 @@ async def _gemini_turn(client: httpx.AsyncClient, api_key: str, model: str, cont
         candidates = data.get("candidates", [])
         return candidates[0].get("content", {}) if candidates else {}
 
+    response.raise_for_status()
     raise RuntimeError("Gemini request retry limit exceeded")
 
 
@@ -338,7 +366,7 @@ def _provider_order(provider: str, ollama_model: str, gemini_key: str,
         chain = [("gemini", gemini_model)]
         if gemini_alt_model and gemini_alt_model != gemini_model:
             chain.append(("gemini", gemini_alt_model))
-        if gemini_fallback_to_ollama:
+        if gemini_fallback_to_ollama and ollama_model:
             chain.append(("ollama", ollama_model))
         return chain
 
@@ -366,7 +394,8 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                     ollama_url: str, ollama_model: str, gemini_key: str, gemini_model: str,
                     history: list[dict] | None = None, gemini_alt_model: str = "",
                     gemini_fallback_to_ollama: bool = True,
-                    auto_order: str = "gemini,gemini_alt,ollama") -> tuple[str, str, list[str]]:
+                    auto_order: str = "gemini,gemini_alt,ollama",
+                    metadata: dict[str, Any] | None = None) -> tuple[str, str, list[str]]:
     provider = provider.lower()
     if provider not in {"ollama", "gemini", "auto"}:
         raise ValueError("provider must be ollama, gemini or auto")
@@ -399,6 +428,17 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
     current_user_text = question + "\n\nAPP_DATA_JSON:\n" + app_data_text
     errors = []
     executed_tool_results = {}
+
+    def record_success(selected_provider: str, selected_model: str) -> None:
+        if metadata is None:
+            return
+        metadata.update({
+            "requested_provider": provider,
+            "provider": selected_provider,
+            "model": selected_model,
+            "fallback_used": (selected_provider, selected_model) != order[0],
+            "fallback_reason": "; ".join(errors) or None,
+        })
     tools_used = []
 
     def execute_once(name, args):
@@ -428,6 +468,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                             answer = (message.get("content") or "").strip()
                             if not answer:
                                 raise RuntimeError("Ollama returned an empty answer")
+                            record_success(selected, selected_model)
                             return answer, selected, tools_used
                         for call in tool_calls:
                             fn = call.get("function", {})
@@ -455,6 +496,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                             answer = "".join(p.get("text", "") for p in parts).strip()
                             if not answer:
                                 raise RuntimeError("Gemini returned an empty answer")
+                            record_success(selected, selected_model)
                             return answer, selected, tools_used
                         contents.append(content)
                         responses = []

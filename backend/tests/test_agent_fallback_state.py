@@ -23,8 +23,8 @@ class SharedToolExecutionTests(unittest.IsolatedAsyncioTestCase):
                 return gemini_tool
             return gemini_final
 
-        with patch("app.agent._ollama_turn", side_effect=ollama_turn), \\
-             patch("app.agent._gemini_turn", side_effect=gemini_turn), \\
+        with patch("app.agent._ollama_turn", side_effect=ollama_turn), \
+             patch("app.agent._gemini_turn", side_effect=gemini_turn), \
              patch("app.agent.dispatch_tool", return_value={"cars": []}) as dispatch:
             answer, provider, tools_used = await run_agent(
                 question="Ile mam aut?", language="pl", provider="auto",

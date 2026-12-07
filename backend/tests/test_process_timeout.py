@@ -1,4 +1,5 @@
 """Tests for hard process deadlines used by model tools."""
+import json
 import sys
 import unittest
 
@@ -17,13 +18,13 @@ class ProcessTimeoutTests(unittest.TestCase):
 
     def test_worker_process_returns_payload_before_deadline(self):
         result = run_process_with_timeout(
-            [sys.executable, "-c", "print('\\\"ok\\\": true')"],
+            [sys.executable, "-c", "import json; print(json.dumps({'ok': True}))"],
             input_text="",
             timeout_s=3,
         )
         self.assertFalse(result.timed_out)
         self.assertEqual(result.returncode, 0)
-        self.assertIn('"ok": true', result.stdout)
+        self.assertEqual(json.loads(result.stdout), {"ok": True})
 
 
 if __name__ == "__main__":

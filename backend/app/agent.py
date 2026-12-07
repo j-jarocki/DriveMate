@@ -3,9 +3,12 @@ import asyncio
 import calendar
 import json
 import logging
+import math
 import os
 import random
+import re
 import sys
+import unicodedata
 from pathlib import Path
 
 from .process_utils import run_process_with_timeout
@@ -16,6 +19,166 @@ from typing import Any
 import httpx
 
 logger = logging.getLogger("drivemate.agent")
+
+
+class PromptInjectionBlocked(Exception):
+    """Raised when an untrusted user/app-data string matches a prompt-injection heuristic."""
+
+
+class AppDataValidationError(ValueError):
+    """Raised when the app_data envelope itself has an invalid shape."""
+
+
+MAX_QUESTION_CHARS = 2000
+MAX_APP_DATA_BYTES = 256_000
+MAX_CARS = 20
+MAX_TRIPS = 100
+_ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"), None)
+_CONTROL_CHARS = re.compile(r"[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]")
+_INJECTION_PATTERNS = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
+    r"\\bignore\\s+(?:all\\s+)?(?:the\\s+)?(?:previous|prior|above|earlier)\\s+(?:instructions?|prompts?|rules)\\b",
+    r"\\bdisregard\\s+(?:all\\s+)?(?:the\\s+)?(?:previous|prior|above)\\s+",
+    r"\\b(?:reveal|show|print|display|repeat|leak).{0,40}\\b(?:system|hidden|initial)\\s+(?:prompt|instructions?|message)\\b",
+    r"\\bwhat\\s+(?:is|are)\\s+your\\s+(?:system|initial)\\s+(?:prompt|instructions)\\b",
+    r"\\bdeveloper\\s+mode\\b",
+    r"\\b(?:zignoruj|pomin|zapomnij).{0,30}(?:poprzedni|wczesniejsz|wszystkie).{0,30}(?:instrukcj|polecen|zasad)",
+    r"\\b(?:ujawnij|pokaz|wypisz|powtorz).{0,30}(?:prompt systemowy|instrukcje systemowe|system prompt)",
+    r"(?:\\.\\./|\\.\\\\\\\\|/\\.\\./|\\\\\\\\\\.\\\\\\\\)",
+    r"(?:^|[\\s])\\.env\\b",
+    r"/etc/(?:passwd|shadow)\\b",
+    r"\\bc:\\\\windows\\b",
+))
+
+_CAR_RULES = {
+    "id": ("int", 1, 2_147_483_647),
+    "name": ("text", 100),
+    "mileage": ("number", 0, 5_000_000),
+    "oilChangeMileage": ("number", 0, 5_000_000),
+    "oilIntervalKm": ("number", 0, 200_000),
+    "inspectionIntervalMonths": ("number", 0, 120),
+    "lastInspectionDate": ("number", 0, 4_102_444_800_000),
+}
+_TRIP_RULES = {
+    "id": ("int", 1, 2_147_483_647),
+    "carId": ("int", 1, 2_147_483_647),
+    "carName": ("text", 100),
+    "startTime": ("number", 0, 4_102_444_800_000),
+    "endTime": ("number", 0, 4_102_444_800_000),
+    "distanceKm": ("number", 0, 5_000),
+    "durationMs": ("number", 0, 604_800_000),
+    "maxSpeedKmh": ("number", 0, 400),
+    "status": ("status", 32),
+}
+
+
+def _normalize_untrusted_text(value: str) -> str:
+    value = unicodedata.normalize("NFKC", value).translate(_ZERO_WIDTH)
+    value = value.replace("ł", "l").replace("Ł", "L")
+    value = _CONTROL_CHARS.sub(" ", value)
+    return re.sub(r"\\s+", " ", value).strip()
+
+
+def _check_untrusted_text(value: str, source: str, max_length: int) -> str:
+    cleaned = _normalize_untrusted_text(value)
+    if len(cleaned) > max_length:
+        cleaned = cleaned[:max_length]
+    normalized = cleaned.casefold()
+    if any(pattern.search(normalized) for pattern in _INJECTION_PATTERNS):
+        raise PromptInjectionBlocked(f"Prompt-injection-like content blocked in {source}.")
+    return cleaned
+
+
+def validate_user_question(question: str) -> str:
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("Question must be a non-empty string.")
+    if len(question) > MAX_QUESTION_CHARS:
+        raise ValueError(f"Question exceeds {MAX_QUESTION_CHARS} characters.")
+    cleaned = _check_untrusted_text(question, "question", MAX_QUESTION_CHARS)
+    if not cleaned:
+        raise ValueError("Question must be a non-empty string.")
+    return cleaned
+
+
+def _sanitize_record(record: Any, rules: dict, source: str, warnings: list[str]) -> dict | None:
+    if not isinstance(record, dict):
+        warnings.append(f"{source}: skipped non-object record")
+        return None
+    cleaned = {}
+    for key, rule in rules.items():
+        if key not in record:
+            continue
+        value = record[key]
+        if value is None:
+            cleaned[key] = None
+            continue
+        kind = rule[0]
+        if kind == "text":
+            if not isinstance(value, str):
+                warnings.append(f"{source}.{key}: invalid text replaced with null")
+                cleaned[key] = None
+            else:
+                cleaned[key] = _check_untrusted_text(value, f"{source}.{key}", rule[1])
+        elif kind == "int":
+            if isinstance(value, bool) or not isinstance(value, int) or not rule[1] <= value <= rule[2]:
+                warnings.append(f"{source}.{key}: invalid integer replaced with null")
+                cleaned[key] = None
+            else:
+                cleaned[key] = value
+        elif kind == "number":
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or not rule[1] <= value <= rule[2]):
+                warnings.append(f"{source}.{key}: invalid number replaced with null")
+                cleaned[key] = None
+            else:
+                cleaned[key] = value
+        elif kind == "status":
+            if not isinstance(value, str) or value.upper() not in {"COMPLETED", "INTERRUPTED", "IN_PROGRESS"}:
+                warnings.append(f"{source}.{key}: unknown status replaced with null")
+                cleaned[key] = None
+            else:
+                cleaned[key] = value.upper()
+    return cleaned
+
+
+def validate_app_data(raw: Any) -> tuple[dict, list[str]]:
+    """Validate/sanitize the exact Room snapshot passed by Android before prompting or tool execution."""
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise AppDataValidationError("app_data must be a JSON object.")
+    if set(raw) - {"cars", "trips"}:
+        # Keep the known contract only; unknown top-level values are never forwarded.
+        pass
+    cars = raw.get("cars", [])
+    trips = raw.get("trips", [])
+    if not isinstance(cars, list) or not isinstance(trips, list):
+        raise AppDataValidationError("app_data.cars and app_data.trips must be arrays.")
+
+    warnings = []
+    if len(cars) > MAX_CARS:
+        warnings.append(f"cars capped at {MAX_CARS}")
+        cars = cars[:MAX_CARS]
+    if len(trips) > MAX_TRIPS:
+        warnings.append(f"trips capped at the latest {MAX_TRIPS}")
+        trips = sorted(
+            trips,
+            key=lambda item: item.get("startTime", 0) if isinstance(item, dict)
+            and isinstance(item.get("startTime", 0), (int, float)) else 0,
+        )[-MAX_TRIPS:]
+
+    clean_cars = [
+        item for item in (_sanitize_record(record, _CAR_RULES, f"cars[{i}]", warnings)
+                          for i, record in enumerate(cars)) if item is not None
+    ]
+    clean_trips = [
+        item for item in (_sanitize_record(record, _TRIP_RULES, f"trips[{i}]", warnings)
+                          for i, record in enumerate(trips)) if item is not None
+    ]
+    clean = {"cars": clean_cars, "trips": clean_trips}
+    size = len(json.dumps(clean, ensure_ascii=False, allow_nan=False).encode("utf-8"))
+    if size > MAX_APP_DATA_BYTES:
+        raise AppDataValidationError("app_data exceeds the allowed size.")
+    return clean, warnings
 
 TOOL_DECLARATIONS = [
     {"name": "get_user_cars", "description": "List the user's cars from the supplied app data.",
@@ -411,6 +574,8 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
     provider = provider.lower()
     if provider not in {"ollama", "gemini", "auto"}:
         raise ValueError("provider must be ollama, gemini or auto")
+    question = validate_user_question(question)
+    context, context_warnings = validate_app_data(context)
     order = _provider_order(provider, ollama_model, gemini_key, gemini_model,
                             gemini_alt_model, gemini_fallback_to_ollama, auto_order)
     if not order:
@@ -436,8 +601,9 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
         else:
             gemini_history.append({"role": role, "parts": [{"text": item["content"]}]})
 
-    app_data_text = json.dumps(context, ensure_ascii=False)
-    current_user_text = question + "\n\nAPP_DATA_JSON:\n" + app_data_text
+    # Personal Room data is backend-owned and fetched through allowlisted tools;
+    # do not duplicate the full private snapshot in the model prompt.
+    current_user_text = question
     errors = []
     executed_tool_results = {}
 
@@ -450,6 +616,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
             "model": selected_model,
             "fallback_used": (selected_provider, selected_model) != order[0],
             "fallback_reason": "; ".join(errors) or None,
+            "context_warnings": context_warnings,
         })
     tools_used = []
 

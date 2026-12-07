@@ -10,7 +10,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from .agent import run_agent
+from .agent import AppDataValidationError, PromptInjectionBlocked, run_agent
 
 load_dotenv()
 
@@ -573,6 +573,7 @@ class ChatResponse(BaseModel):
     requested_provider: Optional[str] = None
     fallback_used: Optional[bool] = None
     fallback_reason: Optional[str] = None
+    context_warnings: list[str] = Field(default_factory=list)
 
 
 @app.get("/ai/config")
@@ -625,7 +626,12 @@ async def chat(
             requested_provider=run_metadata.get("requested_provider", provider),
             fallback_used=run_metadata.get("fallback_used", False),
             fallback_reason=run_metadata.get("fallback_reason"),
+            context_warnings=run_metadata.get("context_warnings", []),
         )
+    except PromptInjectionBlocked as exc:
+        raise HTTPException(status_code=403, detail="Request blocked by security guardrails.") from exc
+    except AppDataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

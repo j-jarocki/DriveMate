@@ -12,10 +12,4 @@
     <string name="trip_status_completed">Completed</string>
     <string name="trip_status_in_progress">In progress</string>
     <string name="trip_status_unknown">Unknown</string>
-
-    <string name="trip_history_title">Trip history</string>
-    <string name="trip_history_empty">No trips have been recorded yet.</string>
-    <string name="trip_not_found">Trip not found.</string>
-    <string name="trip_in_progress">Still in progress</string>
-    <string name="trip_detail_format">Vehicle: %1$s\nStart: %2$s\nEnd: %3$s\nDistance: %4$.2f km\nDuration: %5$d min\nMaximum speed: %6$.1f km/h\nStatus: %7$s</string>
 </resources>

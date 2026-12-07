@@ -2,9 +2,9 @@ name: DriveMate CI
 
 on:
   push:
-    branches: [main, feature/ai-agent]
+    branches: [main, feature/ai-agent, feature/upgrading-agent-ai]
   pull_request:
-    branches: [main, feature/ai-agent]
+    branches: [main, feature/ai-agent, feature/upgrading-agent-ai]
   workflow_dispatch:
 
 jobs:
@@ -33,9 +33,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+      - uses: android-actions/setup-android@v4
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
       - name: Run Android unit tests

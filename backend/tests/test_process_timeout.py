@@ -14,6 +14,16 @@ from app.process_utils import run_process_with_timeout
 
 class ProcessTimeoutTests(unittest.TestCase):
 
+    @staticmethod
+    def _pid_exists(pid: int) -> bool:
+        try:
+            os.kill(pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+
     def test_drive_agent_dispatcher_times_out_its_tool_worker(self):
         with tempfile.TemporaryDirectory() as directory:
             pid_file = os.path.join(directory, "tool-worker.pid")
@@ -32,6 +42,9 @@ class ProcessTimeoutTests(unittest.TestCase):
             self.assertEqual(result["error"]["category"], "tool_timeout")
             self.assertLess(elapsed, 4.0)
             self.assertTrue(os.path.isfile(pid_file), "Test worker did not start.")
+            with open(pid_file, encoding="utf-8") as handle:
+                worker_pid = int(handle.read())
+            self.assertFalse(self._pid_exists(worker_pid), "Timed-out tool worker is still alive.")
 
     def test_worker_process_is_killed_after_timeout(self):
         result = run_process_with_timeout(
@@ -41,6 +54,7 @@ class ProcessTimeoutTests(unittest.TestCase):
         )
         self.assertTrue(result.timed_out)
         self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self._pid_exists(result.pid), "Timed-out subprocess is still alive.")
 
     def test_worker_process_returns_payload_before_deadline(self):
         result = run_process_with_timeout(

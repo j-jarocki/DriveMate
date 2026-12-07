@@ -561,7 +561,7 @@ class ChatRequest(BaseModel):
     provider: str = Field(default="auto", max_length=20)
     conversation_id: str = Field(default="default", max_length=100)
     app_data: dict = Field(default_factory=dict)
-    history: list[dict] = Field(default_factory=list)
+    history: list[dict] = Field(default_factory=list, max_length=50)
 
 
 class ChatResponse(BaseModel):

@@ -114,7 +114,12 @@ class ChatActivity : AppCompatActivity() {
                             put(JSONObject().put("id", c.id).put("name", c.name).put("mileage", c.mileage)
                                 .put("oilChangeMileage", c.oilChangeMileage).put("oilIntervalKm", c.oilIntervalKm)
                                 .put("inspectionIntervalMonths", c.inspectionIntervalMonths)
-                                .put("lastInspectionDate", c.lastInspectionDate))
+                                .put("lastInspectionDate", c.lastInspectionDate)
+                                .put("lastOilNotificationDate", c.lastOilNotificationDate)
+                                .put("lastInspectionNotificationDate", c.lastInspectionNotificationDate)
+                                .put("engineLevel", c.engineLevel)
+                                .put("suspensionLevel", c.suspensionLevel)
+                                .put("hasNitro", c.hasNitro))
                         }
                     }
                     val tripsJson = JSONArray().apply {

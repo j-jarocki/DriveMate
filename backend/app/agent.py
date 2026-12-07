@@ -56,9 +56,14 @@ _CAR_RULES = {
     "oilIntervalKm": ("number", 0, 200_000),
     "inspectionIntervalMonths": ("number", 0, 120),
     "lastInspectionDate": ("number", 0, 4_102_444_800_000),
+    "lastOilNotificationDate": ("number", 0, 4_102_444_800_000),
+    "lastInspectionNotificationDate": ("number", 0, 4_102_444_800_000),
+    "engineLevel": ("int", 0, 100),
+    "suspensionLevel": ("int", 0, 100),
+    "hasNitro": ("bool",),
 }
 _TRIP_RULES = {
-    "id": ("int", 1, 2_147_483_647),
+    "id": ("int", 1, 9_007_199_254_740_991),
     "carId": ("int", 1, 2_147_483_647),
     "carName": ("text", 100),
     "startTime": ("number", 0, 4_102_444_800_000),
@@ -130,6 +135,12 @@ def _sanitize_record(record: Any, rules: dict, source: str, warnings: list[str])
                 cleaned[key] = None
             else:
                 cleaned[key] = value
+        elif kind == "bool":
+            if not isinstance(value, bool):
+                warnings.append(f"{source}.{key}: invalid boolean replaced with null")
+                cleaned[key] = None
+            else:
+                cleaned[key] = value
         elif kind == "status":
             if not isinstance(value, str) or value.upper() not in {"COMPLETED", "INTERRUPTED", "IN_PROGRESS"}:
                 warnings.append(f"{source}.{key}: unknown status replaced with null")
@@ -197,7 +208,7 @@ TOOL_DECLARATIONS = [
     {"name": "get_trip_history", "description": "List recent trips. Optional limit defaults to 10.",
      "parameters": {"type": "OBJECT", "properties": {"limit": {"type": "INTEGER", "minimum": 1, "maximum": 50}}, "required": []}},
     {"name": "get_trip_details", "description": "Get one trip by its numeric id.",
-     "parameters": {"type": "OBJECT", "properties": {"trip_id": {"type": "INTEGER", "minimum": 1, "maximum": 2147483647}}, "required": ["trip_id"]}},
+     "parameters": {"type": "OBJECT", "properties": {"trip_id": {"type": "INTEGER", "minimum": 1, "maximum": 9007199254740991}}, "required": ["trip_id"]}},
     {"name": "analyze_driving_statistics", "description": "Calculate distance, duration and average/max speed from supplied trip history.",
      "parameters": {"type": "OBJECT", "properties": {}, "required": []}},
 ]
@@ -593,7 +604,11 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
         role = item.get("role")
         content = item.get("content")
         if role in {"user", "assistant"} and isinstance(content, str) and content.strip():
-            safe_history.append({"role": role, "content": content.strip()[:2000]})
+            if len(content) > MAX_QUESTION_CHARS:
+                content = content[:MAX_QUESTION_CHARS]
+            safe_content = _check_untrusted_text(content, "conversation history", MAX_QUESTION_CHARS)
+            if safe_content:
+                safe_history.append({"role": role, "content": safe_content})
 
     # Gemini requires a user turn first and alternating user/model turns.
     gemini_history = []

@@ -47,6 +47,16 @@ def validate_tool_arguments(name: str, args: Any) -> dict:
     """Validate a model-proposed call against the seven backend-owned declarations."""
     if not isinstance(name, str):
         raise ToolCallRejected("security_blocked", "Tool name must be a string.")
+    if name == "_test_sleep" and os.environ.get("DRIVEMATE_TEST_TOOLS") == "1":
+        if not isinstance(args, dict) or set(args) - {"seconds", "pid_file"}:
+            raise ToolCallRejected("validation_error", "Invalid test-tool arguments.")
+        seconds = args.get("seconds")
+        if not isinstance(seconds, (int, float)) or isinstance(seconds, bool) or not 0 <= seconds <= 60:
+            raise ToolCallRejected("validation_error", "Invalid test-tool duration.")
+        pid_file = args.get("pid_file")
+        if pid_file is not None and not isinstance(pid_file, str):
+            raise ToolCallRejected("validation_error", "Invalid test-tool PID file.")
+        return {"seconds": seconds, "pid_file": pid_file}
     schemas = {item["name"]: item["parameters"] for item in TOOL_DECLARATIONS}
     schema = schemas.get(name)
     if schema is None:
@@ -108,6 +118,8 @@ def dispatch_tool(name: str, args: Any, context: dict) -> dict:
     child_env = {key: value for key, value in os.environ.items() if key in allowed_env}
     child_env["PYTHONPATH"] = str(backend_dir)
     child_env["PYTHONIOENCODING"] = "utf-8"
+    if os.environ.get("DRIVEMATE_TEST_TOOLS") == "1":
+        child_env["DRIVEMATE_TEST_TOOLS"] = "1"
     payload = json.dumps({"name": name, "args": safe_args, "context": context}, ensure_ascii=False)
 
     try:

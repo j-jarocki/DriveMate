@@ -1,12 +1,38 @@
 """Tests for hard process deadlines used by model tools."""
 import json
+import os
 import sys
+import tempfile
+import time
 import unittest
+from unittest.mock import patch
+
+from app.agent import dispatch_tool
 
 from app.process_utils import run_process_with_timeout
 
 
 class ProcessTimeoutTests(unittest.TestCase):
+
+    def test_drive_agent_dispatcher_times_out_its_tool_worker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pid_file = os.path.join(directory, "tool-worker.pid")
+            with patch.dict(os.environ, {
+                "DRIVEMATE_TEST_TOOLS": "1",
+                "DRIVEMATE_TOOL_TIMEOUT_S": "0.25",
+            }):
+                started = time.monotonic()
+                result = dispatch_tool(
+                    "_test_sleep",
+                    {"seconds": 20, "pid_file": pid_file},
+                    {"cars": [], "trips": []},
+                )
+                elapsed = time.monotonic() - started
+
+            self.assertEqual(result["error"]["category"], "tool_timeout")
+            self.assertLess(elapsed, 4.0)
+            self.assertTrue(os.path.isfile(pid_file), "Test worker did not start.")
+
     def test_worker_process_is_killed_after_timeout(self):
         result = run_process_with_timeout(
             [sys.executable, "-c", "import time; time.sleep(10)"],

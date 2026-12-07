@@ -95,7 +95,7 @@ class ChatActivity : AppCompatActivity() {
         val text = question.text.toString().trim()
         if (text.isEmpty()) return
         val selected = listOf("auto", "ollama", "gemini").getOrElse(provider.selectedItemPosition) { "auto" }
-        val previousHistory = JSONArray(chatHistory.toString())
+        val previousHistory = recentHistory(chatHistory, 12)
         chatHistory.put(JSONObject().put("role", "user").put("content", text))
         renderConversation()
         saveConversation()
@@ -151,6 +151,15 @@ class ChatActivity : AppCompatActivity() {
             send.isEnabled = true
             progress.visibility = View.GONE
         }
+    }
+
+    private fun recentHistory(source: JSONArray, limit: Int): JSONArray {
+        val result = JSONArray()
+        val start = maxOf(0, source.length() - limit)
+        for (index in start until source.length()) {
+            source.optJSONObject(index)?.let { result.put(JSONObject(it.toString())) }
+        }
+        return result
     }
 
     private fun saveConversation() {

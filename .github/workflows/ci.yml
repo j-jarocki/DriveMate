@@ -37,13 +37,13 @@ jobs:
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
       - name: Run Android unit tests
-        run: ./gradlew testDebugUnitTest
+        run: bash ./gradlew testDebugUnitTest
       - name: Build debug APK
-        run: ./gradlew assembleDebug
+        run: bash ./gradlew assembleDebug
       - name: Run Room migration instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           profile: pixel_2
-          script: ./gradlew connectedDebugAndroidTest
+          script: bash ./gradlew connectedDebugAndroidTest

@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 import httpx
+from unittest.mock import AsyncMock
 
 from app.agent import run_agent
 
@@ -43,7 +44,7 @@ class ProviderRoutingTests(unittest.IsolatedAsyncioTestCase):
         async def gemini(*args, **kwargs):
             raise status_error(503)
 
-        with patch("app.agent._gemini_turn", side_effect=gemini), \\
+        with patch("app.agent._gemini_turn", side_effect=gemini), \
              patch("app.agent._ollama_turn") as local:
             with self.assertRaises(httpx.HTTPStatusError):
                 await run_agent(
@@ -61,9 +62,9 @@ class ProviderRoutingTests(unittest.IsolatedAsyncioTestCase):
         request = httpx.Request("POST", "https://generativelanguage.googleapis.com/test")
         overloaded = httpx.Response(503, headers={"Retry-After": "0"}, request=request)
         ok = httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}, request=request)
-        client = unittest.mock.AsyncMock()
+        client = AsyncMock()
         client.post.side_effect = [overloaded, ok]
-        with patch("app.agent.asyncio.sleep", new=unittest.mock.AsyncMock()) as sleep, \\
+        with patch("app.agent.asyncio.sleep", new=unittest.mock.AsyncMock()) as sleep, \
              patch("app.agent.random.uniform", return_value=0.0):
             result = await _gemini_turn(client, "secret", "model", [], "pl")
         self.assertEqual(result["parts"][0]["text"], "ok")

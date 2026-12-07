@@ -13,6 +13,11 @@ class ToolArgumentValidationTests(unittest.TestCase):
             validate_tool_arguments("run_shell", {})
         self.assertEqual(caught.exception.category, "security_blocked")
 
+    def test_non_string_tool_name_is_rejected(self):
+        for name in (None, [], {}):
+            with self.subTest(name=name), self.assertRaises(ToolCallRejected):
+                validate_tool_arguments(name, {})
+
     def test_arguments_must_be_an_object(self):
         with self.assertRaises(ToolCallRejected):
             validate_tool_arguments("get_car_details", ["7"])

@@ -38,6 +38,8 @@ class ToolCallRejected(ValueError):
 
 def validate_tool_arguments(name: str, args: Any) -> dict:
     """Validate a model-proposed call against the seven backend-owned declarations."""
+    if not isinstance(name, str):
+        raise ToolCallRejected("security_blocked", "Tool name must be a string.")
     schemas = {item["name"]: item["parameters"] for item in TOOL_DECLARATIONS}
     schema = schemas.get(name)
     if schema is None:

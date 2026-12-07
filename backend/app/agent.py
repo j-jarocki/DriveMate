@@ -14,18 +14,86 @@ TOOL_DECLARATIONS = [
     {"name": "get_user_cars", "description": "List the user's cars from the supplied app data.",
      "parameters": {"type": "OBJECT", "properties": {}, "required": []}},
     {"name": "get_car_details", "description": "Get one car by its numeric id.",
-     "parameters": {"type": "OBJECT", "properties": {"car_id": {"type": "INTEGER"}}, "required": ["car_id"]}},
+     "parameters": {"type": "OBJECT", "properties": {"car_id": {"type": "INTEGER", "minimum": 1, "maximum": 2147483647}}, "required": ["car_id"]}},
     {"name": "get_car_mileage", "description": "Get current mileage for one car.",
-     "parameters": {"type": "OBJECT", "properties": {"car_id": {"type": "INTEGER"}}, "required": ["car_id"]}},
+     "parameters": {"type": "OBJECT", "properties": {"car_id": {"type": "INTEGER", "minimum": 1, "maximum": 2147483647}}, "required": ["car_id"]}},
     {"name": "get_service_status", "description": "Calculate remaining oil mileage and inspection due date/status for one car using supplied app data.",
-     "parameters": {"type": "OBJECT", "properties": {"car_id": {"type": "INTEGER"}}, "required": ["car_id"]}},
+     "parameters": {"type": "OBJECT", "properties": {"car_id": {"type": "INTEGER", "minimum": 1, "maximum": 2147483647}}, "required": ["car_id"]}},
     {"name": "get_trip_history", "description": "List recent trips. Optional limit defaults to 10.",
-     "parameters": {"type": "OBJECT", "properties": {"limit": {"type": "INTEGER"}}, "required": []}},
+     "parameters": {"type": "OBJECT", "properties": {"limit": {"type": "INTEGER", "minimum": 1, "maximum": 50}}, "required": []}},
     {"name": "get_trip_details", "description": "Get one trip by its numeric id.",
-     "parameters": {"type": "OBJECT", "properties": {"trip_id": {"type": "INTEGER"}}, "required": ["trip_id"]}},
+     "parameters": {"type": "OBJECT", "properties": {"trip_id": {"type": "INTEGER", "minimum": 1, "maximum": 2147483647}}, "required": ["trip_id"]}},
     {"name": "analyze_driving_statistics", "description": "Calculate distance, duration and average/max speed from supplied trip history.",
      "parameters": {"type": "OBJECT", "properties": {}, "required": []}},
 ]
+
+
+class ToolCallRejected(ValueError):
+    """A model-proposed tool call failed backend allowlist or schema checks."""
+
+    def __init__(self, category: str, message: str):
+        super().__init__(message)
+        self.category = category
+
+
+def validate_tool_arguments(name: str, args: Any) -> dict:
+    """Validate a model-proposed call against the seven backend-owned declarations."""
+    schemas = {item["name"]: item["parameters"] for item in TOOL_DECLARATIONS}
+    schema = schemas.get(name)
+    if schema is None:
+        raise ToolCallRejected("security_blocked", "Tool is not in the allowed registry.")
+    if not isinstance(args, dict):
+        raise ToolCallRejected("validation_error", "Tool arguments must be a JSON object.")
+
+    properties = schema.get("properties", {}) or {}
+    unknown = set(args) - set(properties)
+    if unknown:
+        raise ToolCallRejected("validation_error", "Tool arguments contain unsupported fields.")
+
+    for required in schema.get("required", []) or []:
+        if required not in args:
+            raise ToolCallRejected("validation_error", f"Missing required argument: {required}.")
+
+    for key, value in args.items():
+        spec = properties[key]
+        expected = str(spec.get("type", "")).lower()
+        valid = (
+            (expected == "integer" and isinstance(value, int) and not isinstance(value, bool))
+            or (expected == "number" and isinstance(value, (int, float)) and not isinstance(value, bool))
+            or (expected == "string" and isinstance(value, str))
+            or (expected == "boolean" and isinstance(value, bool))
+            or (expected == "object" and isinstance(value, dict))
+            or (expected == "array" and isinstance(value, list))
+        )
+        if not valid:
+            raise ToolCallRejected("validation_error", f"Invalid type for argument: {key}.")
+        if expected in {"integer", "number"}:
+            if "minimum" in spec and value < spec["minimum"]:
+                raise ToolCallRejected("validation_error", f"Argument is below the minimum: {key}.")
+            if "maximum" in spec and value > spec["maximum"]:
+                raise ToolCallRejected("validation_error", f"Argument exceeds the maximum: {key}.")
+        if expected == "string" and len(value) > spec.get("maxLength", 200):
+            raise ToolCallRejected("validation_error", f"Argument is too long: {key}.")
+        if expected == "array" and len(value) > spec.get("maxItems", 50):
+            raise ToolCallRejected("validation_error", f"Argument contains too many items: {key}.")
+
+    return args
+
+
+def dispatch_tool(name: str, args: Any, context: dict) -> dict:
+    """Single validated entry point used by both provider loops."""
+    try:
+        safe_args = validate_tool_arguments(name, args)
+    except ToolCallRejected as exc:
+        logger.warning("Blocked tool call name=%s category=%s", str(name)[:80], exc.category)
+        return {"error": {"category": exc.category, "message": str(exc)}}
+
+    try:
+        return execute_tool(name, safe_args, context)
+    except Exception:
+        logger.exception("Tool execution failed name=%s", str(name)[:80])
+        return {"error": {"category": "tool_error", "message": "Tool execution failed."}}
+
 
 
 def _cars(context: dict) -> list[dict]:
@@ -262,7 +330,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                             args = fn.get("arguments") or {}
                             if isinstance(args, str):
                                 args = json.loads(args)
-                            result = execute_tool(name, args, context)
+                            result = dispatch_tool(name, args, context)
                             called.append(name)
                             messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False),
                                              "tool_name": name})
@@ -286,7 +354,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                         responses = []
                         for call in function_calls:
                             name, args = call.get("name", ""), call.get("args", {})
-                            result = execute_tool(name, args, context)
+                            result = dispatch_tool(name, args, context)
                             called.append(name)
                             responses.append({"functionResponse": {"name": name, "response": result}})
                         contents.append({"role": "user", "parts": responses})

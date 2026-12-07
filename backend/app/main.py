@@ -21,6 +21,9 @@ APP_NAME = "DriveMate AI Backend"
 AI_PROVIDER = os.getenv("AI_PROVIDER", "auto").strip().lower()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+GEMINI_ALT_MODEL = os.getenv("GEMINI_ALT_MODEL", "").strip()
+GEMINI_MODE_FALLBACK_TO_OLLAMA = os.getenv("GEMINI_MODE_FALLBACK_TO_OLLAMA", "true").strip().lower() not in {"0", "false", "no", "off"}
+LLM_AUTO_ORDER = os.getenv("LLM_AUTO_ORDER", "gemini,gemini_alt,ollama").strip()
 
 OLLAMA_BASE_URL = os.getenv(
     "OLLAMA_BASE_URL", "http://127.0.0.1:11434"
@@ -603,6 +606,9 @@ async def chat(
             gemini_key=GEMINI_API_KEY,
             gemini_model=GEMINI_MODEL,
             history=request.history,
+            gemini_alt_model=GEMINI_ALT_MODEL,
+            gemini_fallback_to_ollama=GEMINI_MODE_FALLBACK_TO_OLLAMA,
+            auto_order=LLM_AUTO_ORDER,
         )
         return ChatResponse(
             answer=answer,

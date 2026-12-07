@@ -318,16 +318,62 @@ async def _gemini_turn(client: httpx.AsyncClient, api_key: str, model: str, cont
     raise RuntimeError("Gemini request retry limit exceeded")
 
 
+def _fallback_allowed(exc: Exception) -> bool:
+    """Only transient provider/network failures may advance to another target."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code in {429, 502, 503, 504}
+    return isinstance(exc, (httpx.TimeoutException, httpx.ConnectError, httpx.NetworkError))
+
+
+def _provider_order(provider: str, ollama_model: str, gemini_key: str,
+                    gemini_model: str, gemini_alt_model: str,
+                    gemini_fallback_to_ollama: bool, auto_order: str) -> list[tuple[str, str]]:
+    """Build the agreed provider/model chain while keeping forced Ollama isolated."""
+    if provider == "ollama":
+        return [("ollama", ollama_model)] if ollama_model else [("ollama", "")]
+
+    if provider == "gemini":
+        if not gemini_key:
+            return [("gemini", gemini_model)]
+        chain = [("gemini", gemini_model)]
+        if gemini_alt_model and gemini_alt_model != gemini_model:
+            chain.append(("gemini", gemini_alt_model))
+        if gemini_fallback_to_ollama:
+            chain.append(("ollama", ollama_model))
+        return chain
+
+    allowed = {
+        "gemini": ("gemini", gemini_model),
+        "gemini_alt": ("gemini", gemini_alt_model),
+        "ollama": ("ollama", ollama_model),
+    }
+    chain = []
+    raw_order = auto_order or "gemini,gemini_alt,ollama"
+    for item in raw_order.split(","):
+        target = allowed.get(item.strip().lower())
+        if target is None or target in chain:
+            continue
+        model_provider, model_name = target
+        if model_provider == "gemini" and (not gemini_key or not model_name):
+            continue
+        if model_provider == "ollama" and not model_name:
+            continue
+        chain.append(target)
+    return chain
+
+
 async def run_agent(question: str, language: str, provider: str, context: dict,
                     ollama_url: str, ollama_model: str, gemini_key: str, gemini_model: str,
-                    history: list[dict] | None = None) -> tuple[str, str, list[str]]:
+                    history: list[dict] | None = None, gemini_alt_model: str = "",
+                    gemini_fallback_to_ollama: bool = True,
+                    auto_order: str = "gemini,gemini_alt,ollama") -> tuple[str, str, list[str]]:
     provider = provider.lower()
     if provider not in {"ollama", "gemini", "auto"}:
         raise ValueError("provider must be ollama, gemini or auto")
-    if provider == "auto":
-        order = ["ollama", "gemini"]
-    else:
-        order = [provider]
+    order = _provider_order(provider, ollama_model, gemini_key, gemini_model,
+                            gemini_alt_model, gemini_fallback_to_ollama, auto_order)
+    if not order:
+        raise RuntimeError("No configured AI provider is available.")
     # Accept only bounded user/assistant text. Never forward arbitrary roles or payloads.
     safe_history = []
     for item in (history or [])[-12:]:
@@ -365,17 +411,17 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
             tools_used.append(name)
         return executed_tool_results[key]
 
-    for selected in order:
+    for selected, selected_model in order:
         try:
             if selected == "ollama":
-                if not ollama_model:
+                if not selected_model:
                     raise RuntimeError("OLLAMA_MODEL is not configured")
                 async with httpx.AsyncClient(base_url=ollama_url.rstrip("/"), timeout=180) as client:
                     messages = ([{"role": "system", "content": _system_prompt(language)}]
                                 + safe_history
                                 + [{"role": "user", "content": current_user_text}])
                     for _ in range(6):
-                        message = await _ollama_turn(client, ollama_model, messages)
+                        message = await _ollama_turn(client, selected_model, messages)
                         tool_calls = message.get("tool_calls") or []
                         messages.append(message)
                         if not tool_calls:
@@ -402,7 +448,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                 async with httpx.AsyncClient(timeout=180) as client:
                     contents = gemini_history + [{"role": "user", "parts": [{"text": current_user_text}]}]
                     for _ in range(6):
-                        content = await _gemini_turn(client, gemini_key, gemini_model, contents, language)
+                        content = await _gemini_turn(client, gemini_key, selected_model, contents, language)
                         parts = content.get("parts", [])
                         function_calls = [p["functionCall"] for p in parts if "functionCall" in p]
                         if not function_calls:
@@ -420,8 +466,13 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                         contents.append({"role": "user", "parts": responses})
                     raise RuntimeError("Agent exceeded tool-call limit")
         except Exception as exc:
-            logger.exception("Agent provider %s failed", selected)
-            errors.append(f"{selected}: {exc}")
-            if provider != "auto":
+            logger.warning("Agent target failed provider=%s model=%s error_type=%s",
+                           selected, selected_model, type(exc).__name__)
+            errors.append(f"{selected}/{selected_model}: {type(exc).__name__}")
+            has_next = (selected, selected_model) != order[-1]
+            forced_gemini_fallback = provider == "gemini" and gemini_fallback_to_ollama
+            may_advance = provider == "auto" or forced_gemini_fallback
+            if not (has_next and may_advance and _fallback_allowed(exc)):
                 raise
+            logger.info("Agent failover provider=%s model=%s", selected, selected_model)
     raise RuntimeError("All AI providers failed: " + "; ".join(errors))

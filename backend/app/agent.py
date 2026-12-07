@@ -3,6 +3,11 @@ import asyncio
 import calendar
 import json
 import logging
+import os
+import sys
+from pathlib import Path
+
+from .process_utils import run_process_with_timeout
 from datetime import datetime
 from typing import Any
 
@@ -83,7 +88,7 @@ def validate_tool_arguments(name: str, args: Any) -> dict:
 
 
 def dispatch_tool(name: str, args: Any, context: dict) -> dict:
-    """Single validated entry point used by both provider loops."""
+    """Validated, isolated tool execution with a hard process timeout."""
     try:
         safe_args = validate_tool_arguments(name, args)
     except ToolCallRejected as exc:
@@ -91,10 +96,50 @@ def dispatch_tool(name: str, args: Any, context: dict) -> dict:
         return {"error": {"category": exc.category, "message": str(exc)}}
 
     try:
-        return execute_tool(name, safe_args, context)
-    except Exception:
-        logger.exception("Tool execution failed name=%s", str(name)[:80])
-        return {"error": {"category": "tool_error", "message": "Tool execution failed."}}
+        timeout_s = float(os.environ.get("DRIVEMATE_TOOL_TIMEOUT_S", "5"))
+        timeout_s = min(max(timeout_s, 0.1), 30.0)
+    except ValueError:
+        timeout_s = 5.0
+
+    backend_dir = Path(__file__).resolve().parents[1]
+    allowed_env = {"PATH", "SYSTEMROOT", "SystemRoot", "WINDIR", "TEMP", "TMP", "HOME", "USERPROFILE"}
+    child_env = {key: value for key, value in os.environ.items() if key in allowed_env}
+    child_env["PYTHONPATH"] = str(backend_dir)
+    child_env["PYTHONIOENCODING"] = "utf-8"
+    payload = json.dumps({"name": name, "args": safe_args, "context": context}, ensure_ascii=False)
+
+    try:
+        process = run_process_with_timeout(
+            [sys.executable, "-m", "app.tool_worker"],
+            input_text=payload,
+            timeout_s=timeout_s,
+            cwd=str(backend_dir),
+            env=child_env,
+        )
+    except OSError:
+        logger.exception("Could not start tool worker name=%s", str(name)[:80])
+        return {"error": {"category": "tool_error", "message": "Tool worker could not be started."}}
+
+    if process.timed_out:
+        logger.warning("Tool timeout name=%s timeout_s=%.2f pid=%s", name, timeout_s, process.pid)
+        return {"error": {"category": "tool_timeout", "message": "Tool execution timed out."}}
+    if process.returncode != 0:
+        logger.error("Tool worker failed name=%s returncode=%s", name, process.returncode)
+        return {"error": {"category": "tool_error", "message": "Tool worker failed."}}
+    if len(process.stdout.encode("utf-8")) > 256_000:
+        logger.warning("Tool result exceeded size limit name=%s", name)
+        return {"error": {"category": "tool_error", "message": "Tool result is too large."}}
+    try:
+        worker_result = json.loads(process.stdout)
+    except (TypeError, ValueError):
+        logger.error("Tool worker returned invalid JSON name=%s", name)
+        return {"error": {"category": "tool_error", "message": "Tool worker returned an invalid result."}}
+    if not worker_result.get("ok"):
+        category = worker_result.get("category", "tool_error")
+        if category not in {"validation_error", "security_blocked", "tool_timeout", "tool_error"}:
+            category = "tool_error"
+        return {"error": {"category": category, "message": worker_result.get("message", "Tool execution failed.")}}
+    return worker_result.get("result")
 
 
 
@@ -307,6 +352,19 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
     app_data_text = json.dumps(context, ensure_ascii=False)
     current_user_text = question + "\n\nAPP_DATA_JSON:\n" + app_data_text
     errors = []
+    executed_tool_results = {}
+    tools_used = []
+
+    def execute_once(name, args):
+        # Reuse results across provider fallback for an identical read-only tool call.
+        args_key = json.dumps(args, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
+        key = (name if isinstance(name, str) else repr(name), args_key)
+        if key not in executed_tool_results:
+            executed_tool_results[key] = dispatch_tool(name, args, context)
+        if isinstance(name, str) and name not in tools_used:
+            tools_used.append(name)
+        return executed_tool_results[key]
+
     for selected in order:
         try:
             if selected == "ollama":
@@ -316,7 +374,6 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                     messages = ([{"role": "system", "content": _system_prompt(language)}]
                                 + safe_history
                                 + [{"role": "user", "content": current_user_text}])
-                    called = []
                     for _ in range(6):
                         message = await _ollama_turn(client, ollama_model, messages)
                         tool_calls = message.get("tool_calls") or []
@@ -325,15 +382,17 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                             answer = (message.get("content") or "").strip()
                             if not answer:
                                 raise RuntimeError("Ollama returned an empty answer")
-                            return answer, selected, called
+                            return answer, selected, tools_used
                         for call in tool_calls:
                             fn = call.get("function", {})
                             name = fn.get("name", "")
-                            args = fn.get("arguments") or {}
+                            args = fn.get("arguments", {})
                             if isinstance(args, str):
-                                args = json.loads(args)
-                            result = dispatch_tool(name, args, context)
-                            called.append(name)
+                                try:
+                                    args = json.loads(args)
+                                except ValueError:
+                                    args = None
+                            result = execute_once(name, args)
                             messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False),
                                              "tool_name": name})
                     raise RuntimeError("Agent exceeded tool-call limit")
@@ -342,7 +401,6 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                     raise RuntimeError("GEMINI_API_KEY is not configured")
                 async with httpx.AsyncClient(timeout=180) as client:
                     contents = gemini_history + [{"role": "user", "parts": [{"text": current_user_text}]}]
-                    called = []
                     for _ in range(6):
                         content = await _gemini_turn(client, gemini_key, gemini_model, contents, language)
                         parts = content.get("parts", [])
@@ -351,14 +409,14 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                             answer = "".join(p.get("text", "") for p in parts).strip()
                             if not answer:
                                 raise RuntimeError("Gemini returned an empty answer")
-                            return answer, selected, called
+                            return answer, selected, tools_used
                         contents.append(content)
                         responses = []
                         for call in function_calls:
                             name, args = call.get("name", ""), call.get("args", {})
-                            result = dispatch_tool(name, args, context)
-                            called.append(name)
-                            responses.append({"functionResponse": {"name": name, "response": result}})
+                            result = execute_once(name, args)
+                            response_name = name if isinstance(name, str) and name else "unknown_tool"
+                            responses.append({"functionResponse": {"name": response_name, "response": result}})
                         contents.append({"role": "user", "parts": responses})
                     raise RuntimeError("Agent exceeded tool-call limit")
         except Exception as exc:

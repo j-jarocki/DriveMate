@@ -74,7 +74,7 @@ def _normalize_untrusted_text(value: str) -> str:
     value = unicodedata.normalize("NFKC", value).translate(_ZERO_WIDTH)
     value = value.replace("ł", "l").replace("Ł", "L")
     value = _CONTROL_CHARS.sub(" ", value)
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def _check_untrusted_text(value: str, source: str, max_length: int) -> str:

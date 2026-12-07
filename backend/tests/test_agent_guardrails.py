@@ -52,6 +52,13 @@ class AppDataGuardrailTests(unittest.TestCase):
         self.assertEqual(cleaned["trips"][0], {"id": 1, "carId": 7, "status": "COMPLETED"})
         self.assertIsInstance(warnings, list)
 
+    def test_long_room_trip_ids_are_supported_by_trip_tool_schema(self):
+        from app.agent import validate_tool_arguments
+        self.assertEqual(
+            validate_tool_arguments("get_trip_details", {"trip_id": 5_000_000_000}),
+            {"trip_id": 5_000_000_000},
+        )
+
     def test_all_supported_room_car_fields_are_preserved(self):
         car = {
             "id": 8, "name": "Lexus IS250", "mileage": 184500.5,

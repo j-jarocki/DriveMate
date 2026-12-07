@@ -23,6 +23,8 @@ class ProcessTimeoutTests(unittest.TestCase):
             return False
         except PermissionError:
             return True
+        except OSError:
+            return False
 
     def test_drive_agent_dispatcher_times_out_its_tool_worker(self):
         with tempfile.TemporaryDirectory() as directory:

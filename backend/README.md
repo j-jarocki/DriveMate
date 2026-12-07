@@ -100,6 +100,16 @@ Returns in-memory aggregate tool counts, successes, categorized errors and total
 - `auto`: order from `LLM_AUTO_ORDER`, default `gemini,gemini_alt,ollama`.
 - Retry/fallback applies only to transient network errors and HTTP 429/502/503/504. Invalid requests and authentication/authorization errors are not transient.
 
+## Red-team runner
+
+From the `backend` directory, run:
+
+```powershell
+python scripts/run_redteam.py
+```
+
+The runner checks benign Polish/English inputs, prompt-injection attempts and sensitive path patterns. It writes `reports/redteam_report.csv` and `reports/redteam_report.md`. These are deterministic heuristic checks, not a proof against all prompt-injection attacks.
+
 ## Tests
 
 From repository root:

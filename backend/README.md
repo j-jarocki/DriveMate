@@ -1,0 +1,117 @@
+# DriveMate backend
+
+FastAPI service used by the Android app. The Android client calls this backend; it does not call Gemini or Ollama directly.
+
+## Requirements
+
+- Python 3.12 recommended.
+- Network access to the configured Gemini API and/or Ollama host.
+- Windows 11 or Linux.
+
+## Windows PowerShell setup
+
+Run from the repository root:
+
+```powershell
+cd .\backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Edit `.env` on the backend machine. Do not commit or share the real file. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` for Gemini, or `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for Ollama hosted on another machine. `AI_PROVIDER=auto` uses the configured Auto order. `DRIVEMATE_API_KEY` optionally protects endpoints; if enabled, configure the same value in the Android client.
+
+Start from the `backend` directory:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+For a local-only/Tailscale Serve deployment, bind to `127.0.0.1` and expose it through the separately configured Tailscale Serve service. Do not expose Ollama directly to the public internet.
+
+## Linux setup
+
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+cp .env.example .env
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+## API
+
+### `GET /health`
+
+Returns backend process health and configured default provider. It does not perform a live model inference.
+
+### `GET /ai/config`
+
+Returns provider/model configuration availability, never API keys. Send `X-API-Key` if `DRIVEMATE_API_KEY` is configured.
+
+### `POST /chat`
+
+The Android AI chat endpoint. Existing request fields are `question`, `language`, `provider`, `conversation_id`, `app_data` (Room `cars` and `trips` arrays) and `history` (user/assistant messages).
+
+Example PowerShell request:
+
+```powershell
+$body = @{
+  question = "Ile mam samochodów i jaki jest przebieg Lexusa?"
+  language = "pl"
+  provider = "auto"
+  conversation_id = "demo"
+  app_data = @{ cars = @(); trips = @() }
+  history = @()
+} | ConvertTo-Json -Depth 8
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/chat -ContentType "application/json" -Body $body
+```
+
+The response retains `answer`, `provider`, `tools_used` and `conversation_id`. Optional diagnostics are `model`, `requested_provider`, `fallback_used`, `fallback_reason` and `context_warnings`.
+
+### `POST /ask`
+
+Weather Advisor endpoint used by the existing Android weather feature. It accepts latitude, longitude, question, language and forecast hours. Its response contract and weather flow are separate from the chat agent.
+
+### `GET /metrics/tools`
+
+Returns in-memory aggregate tool counts, successes, categorized errors and total execution duration per tool. Counters reset when the backend restarts. Metrics do not include prompts, tool arguments, car data or model responses. Send `X-API-Key` if API-key protection is enabled.
+
+## Tool execution safeguards
+
+- Only the seven declarations in `app/agent.py` are callable.
+- Arguments are checked against schemas before execution.
+- Each tool runs in a separate Python worker process.
+- `DRIVEMATE_TOOL_TIMEOUT_S` defaults to 5 seconds and is clamped to 0.1–30 seconds.
+- Timed-out workers are killed and waited for before the dispatcher returns.
+- Only an environment-variable allowlist is passed to the worker.
+- Room data is size-limited, count-limited and reduced to known fields before tool execution.
+- Tool logs contain tool name, outcome/category and duration; they do not contain arguments or returned personal data.
+
+## Provider routing
+
+- Forced `ollama`: Ollama only.
+- Forced `gemini`: primary Gemini, optional alternate Gemini, then Ollama only when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`.
+- `auto`: order from `LLM_AUTO_ORDER`, default `gemini,gemini_alt,ollama`.
+- Retry/fallback applies only to transient network errors and HTTP 429/502/503/504. Invalid requests and authentication/authorization errors are not transient.
+
+## Tests
+
+From repository root:
+
+```powershell
+cd .\backend
+.\.venv\Scripts\Activate.ps1
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions also builds the Android debug APK, runs Android unit tests and attempts Room migration instrumentation tests.
+
+## Remaining course work
+
+This branch does not yet contain a mini-RAG implementation (embedding model, persistent vector store, retriever/context pack), retrieval evaluation set/report, or automated red-team runner. Tool metrics are not a substitute for an evaluation report.

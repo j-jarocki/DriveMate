@@ -20,4 +20,6 @@ backend/**/*.pyc
 
 # Android Studio project-local metadata
 .idea/
-\n# Generated local semantic index (rebuild with backend/scripts/build_rag_index.py)\nbackend/data/\n
+
+# Generated local semantic index (rebuild with backend/scripts/build_rag_index.py)
+backend/data/

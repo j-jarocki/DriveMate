@@ -8,6 +8,8 @@ import os
 import random
 import re
 import sys
+import threading
+import time
 import unicodedata
 from pathlib import Path
 
@@ -278,13 +280,62 @@ def validate_tool_arguments(name: str, args: Any) -> dict:
     return args
 
 
+_TOOL_METRICS_LOCK = threading.Lock()
+_TOOL_METRICS = {
+    "total": 0,
+    "success": 0,
+    "errors": {},
+    "by_tool": {},
+}
+
+
+def _record_tool_metric(name: Any, status: str, category: str | None, elapsed_ms: int) -> None:
+    allowed_names = {item["name"] for item in TOOL_DECLARATIONS}
+    metric_name = name if isinstance(name, str) and name in allowed_names else "blocked"
+    with _TOOL_METRICS_LOCK:
+        _TOOL_METRICS["total"] += 1
+        if status == "success":
+            _TOOL_METRICS["success"] += 1
+        else:
+            error_key = category or "tool_error"
+            _TOOL_METRICS["errors"][error_key] = _TOOL_METRICS["errors"].get(error_key, 0) + 1
+        item = _TOOL_METRICS["by_tool"].setdefault(
+            metric_name, {"calls": 0, "success": 0, "errors": 0, "total_duration_ms": 0}
+        )
+        item["calls"] += 1
+        item["success"] += int(status == "success")
+        item["errors"] += int(status != "success")
+        item["total_duration_ms"] += max(0, int(elapsed_ms))
+
+
+def get_tool_metrics() -> dict:
+    with _TOOL_METRICS_LOCK:
+        return {
+            "total": _TOOL_METRICS["total"],
+            "success": _TOOL_METRICS["success"],
+            "errors": dict(_TOOL_METRICS["errors"]),
+            "by_tool": {name: dict(values) for name, values in _TOOL_METRICS["by_tool"].items()},
+        }
+
+
 def dispatch_tool(name: str, args: Any, context: dict) -> dict:
     """Validated, isolated tool execution with a hard process timeout."""
+    started = time.monotonic()
+
+    def finish(result: dict, category: str | None = None) -> dict:
+        status = "success" if category is None else "error"
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        _record_tool_metric(name, status, category, elapsed_ms)
+        logger.info("tool_execution name=%s status=%s category=%s duration_ms=%d",
+                    name if isinstance(name, str) else "invalid",
+                    status, category or "-", elapsed_ms)
+        return result
+
     try:
         safe_args = validate_tool_arguments(name, args)
     except ToolCallRejected as exc:
         logger.warning("Blocked tool call name=%s category=%s", str(name)[:80], exc.category)
-        return {"error": {"category": exc.category, "message": str(exc)}}
+        return finish({"error": {"category": exc.category, "message": str(exc)}}, exc.category)
 
     try:
         timeout_s = float(os.environ.get("DRIVEMATE_TOOL_TIMEOUT_S", "5"))
@@ -311,28 +362,28 @@ def dispatch_tool(name: str, args: Any, context: dict) -> dict:
         )
     except OSError:
         logger.exception("Could not start tool worker name=%s", str(name)[:80])
-        return {"error": {"category": "tool_error", "message": "Tool worker could not be started."}}
+        return finish({"error": {"category": "tool_error", "message": "Tool worker could not be started."}}, "tool_error")
 
     if process.timed_out:
         logger.warning("Tool timeout name=%s timeout_s=%.2f pid=%s", name, timeout_s, process.pid)
-        return {"error": {"category": "tool_timeout", "message": "Tool execution timed out."}}
+        return finish({"error": {"category": "tool_timeout", "message": "Tool execution timed out."}}, "tool_timeout")
     if process.returncode != 0:
         logger.error("Tool worker failed name=%s returncode=%s", name, process.returncode)
-        return {"error": {"category": "tool_error", "message": "Tool worker failed."}}
+        return finish({"error": {"category": "tool_error", "message": "Tool worker failed."}}, "tool_error")
     if len(process.stdout.encode("utf-8")) > 256_000:
         logger.warning("Tool result exceeded size limit name=%s", name)
-        return {"error": {"category": "tool_error", "message": "Tool result is too large."}}
+        return finish({"error": {"category": "tool_error", "message": "Tool result is too large."}}, "tool_error")
     try:
         worker_result = json.loads(process.stdout)
     except (TypeError, ValueError):
         logger.error("Tool worker returned invalid JSON name=%s", name)
-        return {"error": {"category": "tool_error", "message": "Tool worker returned an invalid result."}}
+        return finish({"error": {"category": "tool_error", "message": "Tool worker returned an invalid result."}}, "tool_error")
     if not worker_result.get("ok"):
         category = worker_result.get("category", "tool_error")
         if category not in {"validation_error", "security_blocked", "tool_timeout", "tool_error"}:
             category = "tool_error"
-        return {"error": {"category": category, "message": worker_result.get("message", "Tool execution failed.")}}
-    return worker_result.get("result")
+        return finish({"error": {"category": category, "message": worker_result.get("message", "Tool execution failed.")}}, category)
+    return finish(worker_result.get("result"))
 
 
 

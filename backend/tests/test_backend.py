@@ -139,6 +139,18 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(body["providers"]["ollama"])
         self.assertNotIn("test-secret", response.text)
 
+    def test_tool_metrics_endpoint_returns_aggregate_counts(self):
+        with patch.object(main, "get_tool_metrics", return_value={
+            "total": 3, "success": 2, "errors": {"tool_timeout": 1},
+            "by_tool": {"get_user_cars": {
+                "calls": 3, "success": 2, "errors": 1, "total_duration_ms": 120,
+            }},
+        }):
+            response = self.client.get("/metrics/tools")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["total"], 3)
+        self.assertEqual(response.json()["errors"]["tool_timeout"], 1)
+
     def test_chat_returns_actual_provider_and_tool_names(self):
         with patch.object(
             main, "run_agent",

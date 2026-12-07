@@ -10,7 +10,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from .agent import AppDataValidationError, PromptInjectionBlocked, run_agent
+from .agent import AppDataValidationError, PromptInjectionBlocked, get_tool_metrics, run_agent
 
 load_dotenv()
 
@@ -574,6 +574,12 @@ class ChatResponse(BaseModel):
     fallback_used: Optional[bool] = None
     fallback_reason: Optional[str] = None
     context_warnings: list[str] = Field(default_factory=list)
+
+
+@app.get("/metrics/tools")
+async def tool_metrics(x_api_key: Optional[str] = Header(default=None, alias="X-API-Key")):
+    check_api_key(x_api_key)
+    return get_tool_metrics()
 
 
 @app.get("/ai/config")

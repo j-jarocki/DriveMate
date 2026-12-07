@@ -78,6 +78,24 @@ The response retains `answer`, `provider`, `tools_used` and `conversation_id`. O
 
 Weather Advisor endpoint used by the existing Android weather feature. It accepts latitude, longitude, question, language and forecast hours. Its response contract and weather flow are separate from the chat agent.
 
+### `POST /rag/search`
+
+Semantic search over the curated DriveMate knowledge base. Request fields: `query` and optional `k` (1–10). Returns retrieved chunks with source IDs and a bounded context pack. Requires a built local index; returns HTTP 503 when the index or retrieval runtime is unavailable.
+
+### Optional RAG in `POST /chat`
+
+The existing chat contract is backward compatible. Set `use_rag=true` and optionally `rag_k=4` to retrieve knowledge chunks before the provider call. The response adds `rag_used` and `rag_sources`. If retrieval is unavailable, normal chat continues and reports a warning in `context_warnings`.
+
+Build the index once from the curated Markdown documents:
+
+```powershell
+cd .\\backend
+.\\.venv\\Scripts\\Activate.ps1
+python scripts/build_rag_index.py
+```
+
+The first build/query downloads the `intfloat/multilingual-e5-small` embedding model through FastEmbed. The persistent SQLite-vec index is written to `backend/data/rag_index.sqlite3`; this generated file is intentionally not committed. Rebuild it after changing files under `backend/knowledge`. The current corpus documents app features, tool semantics, trip statistics and maintenance calculations.
+
 ### `GET /metrics/tools`
 
 Returns in-memory aggregate tool counts, successes, categorized errors and total execution duration per tool. Counters reset when the backend restarts. Metrics do not include prompts, tool arguments, car data or model responses. Send `X-API-Key` if API-key protection is enabled.
@@ -124,4 +142,4 @@ GitHub Actions also builds the Android debug APK, runs Android unit tests and at
 
 ## Remaining course work
 
-This branch does not yet contain a mini-RAG implementation (embedding model, persistent vector store, retriever/context pack), retrieval evaluation set/report, or automated red-team runner. Tool metrics are not a substitute for an evaluation report.
+The branch now contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, plus a bounded source-attributed context pack. Retrieval evaluation cases/metrics/report and JSON-only output validation/repair remain to be implemented. The red-team runner is available at `scripts/run_redteam.py`; its CSV/Markdown report is generated when the runner is executed. Tool metrics are not a substitute for a complete evaluation report.

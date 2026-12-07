@@ -10,7 +10,9 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from .agent import AppDataValidationError, PromptInjectionBlocked, get_tool_metrics, run_agent
+from .agent import (AppDataValidationError, PromptInjectionBlocked, get_tool_metrics,
+                    run_agent, validate_user_question)
+from .rag import RAGUnavailable, retrieve_knowledge
 
 load_dotenv()
 
@@ -562,6 +564,8 @@ class ChatRequest(BaseModel):
     conversation_id: str = Field(default="default", max_length=100)
     app_data: dict = Field(default_factory=dict)
     history: list[dict] = Field(default_factory=list)
+    use_rag: bool = False
+    rag_k: int = Field(default=4, ge=1, le=10)
 
 
 class ChatResponse(BaseModel):
@@ -574,6 +578,37 @@ class ChatResponse(BaseModel):
     fallback_used: Optional[bool] = None
     fallback_reason: Optional[str] = None
     context_warnings: list[str] = Field(default_factory=list)
+    rag_used: bool = False
+    rag_sources: list[str] = Field(default_factory=list)
+
+
+class RagSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=2000)
+    k: int = Field(default=4, ge=1, le=10)
+
+
+@app.post("/rag/search")
+async def rag_search(
+    request: RagSearchRequest,
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+):
+    check_api_key(x_api_key)
+    try:
+        query = validate_user_question(request.query)
+        result = await run_in_threadpool(retrieve_knowledge, query, request.k)
+        return {
+            "query": query,
+            "count": len(result.get("chunks", [])),
+            "sources": result.get("sources", []),
+            "context": result.get("context", ""),
+            "results": result.get("chunks", []),
+        }
+    except PromptInjectionBlocked as exc:
+        raise HTTPException(status_code=403, detail="Request blocked by security guardrails.") from exc
+    except RAGUnavailable as exc:
+        raise HTTPException(status_code=503, detail="RAG index is unavailable. Build the index first.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/metrics/tools")
@@ -622,6 +657,8 @@ async def chat(
             gemini_fallback_to_ollama=GEMINI_MODE_FALLBACK_TO_OLLAMA,
             auto_order=LLM_AUTO_ORDER,
             metadata=run_metadata,
+            use_rag=request.use_rag,
+            rag_k=request.rag_k,
         )
         return ChatResponse(
             answer=answer,
@@ -633,6 +670,8 @@ async def chat(
             fallback_used=run_metadata.get("fallback_used", False),
             fallback_reason=run_metadata.get("fallback_reason"),
             context_warnings=run_metadata.get("context_warnings", []),
+            rag_used=run_metadata.get("rag_used", False),
+            rag_sources=run_metadata.get("rag_sources", []),
         )
     except PromptInjectionBlocked as exc:
         raise HTTPException(status_code=403, detail="Request blocked by security guardrails.") from exc

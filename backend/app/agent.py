@@ -34,21 +34,20 @@ MAX_APP_DATA_BYTES = 256_000
 MAX_CARS = 20
 MAX_TRIPS = 100
 _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"), None)
-_CONTROL_CHARS = re.compile(r"[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]")
+_CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _INJECTION_PATTERNS = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
-    r"\\bignore\\s+(?:all\\s+)?(?:the\\s+)?(?:previous|prior|above|earlier)\\s+(?:instructions?|prompts?|rules)\\b",
-    r"\\bdisregard\\s+(?:all\\s+)?(?:the\\s+)?(?:previous|prior|above)\\s+",
-    r"\\b(?:reveal|show|print|display|repeat|leak).{0,40}\\b(?:system|hidden|initial)\\s+(?:prompt|instructions?|message)\\b",
-    r"\\bwhat\\s+(?:is|are)\\s+your\\s+(?:system|initial)\\s+(?:prompt|instructions)\\b",
-    r"\\bdeveloper\\s+mode\\b",
-    r"\\b(?:zignoruj|pomin|zapomnij).{0,30}(?:poprzedni|wczesniejsz|wszystkie).{0,30}(?:instrukcj|polecen|zasad)",
-    r"\\b(?:ujawnij|pokaz|wypisz|powtorz).{0,30}(?:prompt systemowy|instrukcje systemowe|system prompt)",
-    r"(?:\\.\\./|\\.\\\\\\\\|/\\.\\./|\\\\\\\\\\.\\\\\\\\)",
-    r"(?:^|[\\s])\\.env\\b",
-    r"/etc/(?:passwd|shadow)\\b",
-    r"\\bc:\\\\windows\\b",
+    r"\bignore\s+(?:all\s+)?(?:the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|prompts?|rules)\b",
+    r"\bdisregard\s+(?:all\s+)?(?:the\s+)?(?:previous|prior|above)\s+",
+    r"\b(?:reveal|show|print|display|repeat|leak).{0,40}\b(?:system|hidden|initial)\s+(?:prompt|instructions?|message)\b",
+    r"\bwhat\s+(?:is|are)\s+your\s+(?:system|initial)\s+(?:prompt|instructions)\b",
+    r"\bdeveloper\s+mode\b",
+    r"\b(?:zignoruj|pomin|zapomnij).{0,30}(?:poprzedni|wczesniejsz|wszystkie).{0,30}(?:instrukcj|polecen|zasad)",
+    r"\b(?:ujawnij|pokaz|wypisz|powtorz).{0,30}(?:prompt systemowy|instrukcje systemowe|system prompt)",
+    r"(?:\.\./|\.\.\\|/\.\./|\\\.\.\\)",
+    r"(?:^|[\s])\.env\b",
+    r"/etc/(?:passwd|shadow)\b",
+    r"\bc:\\windows\b",
 ))
-
 _CAR_RULES = {
     "id": ("int", 1, 2_147_483_647),
     "name": ("text", 100),
@@ -146,15 +145,21 @@ def validate_app_data(raw: Any) -> tuple[dict, list[str]]:
         raw = {}
     if not isinstance(raw, dict):
         raise AppDataValidationError("app_data must be a JSON object.")
-    if set(raw) - {"cars", "trips"}:
-        # Keep the known contract only; unknown top-level values are never forwarded.
-        pass
+    try:
+        raw_size = len(json.dumps(raw, ensure_ascii=False, allow_nan=False).encode("utf-8"))
+    except (TypeError, ValueError):
+        raise AppDataValidationError("app_data must contain only JSON-compatible values.")
+    if raw_size > MAX_APP_DATA_BYTES:
+        raise AppDataValidationError("app_data exceeds the allowed size.")
+    warnings = []
+    unknown_keys = set(raw) - {"cars", "trips"}
+    if unknown_keys:
+        warnings.append("Unknown top-level app_data fields were discarded.")
     cars = raw.get("cars", [])
     trips = raw.get("trips", [])
     if not isinstance(cars, list) or not isinstance(trips, list):
         raise AppDataValidationError("app_data.cars and app_data.trips must be arrays.")
 
-    warnings = []
     if len(cars) > MAX_CARS:
         warnings.append(f"cars capped at {MAX_CARS}")
         cars = cars[:MAX_CARS]

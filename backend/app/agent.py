@@ -831,6 +831,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                             if not answer:
                                 raise RuntimeError("Ollama returned an empty answer")
                             answer = validate_assistant_output(answer)
+                            answer = validate_assistant_output(answer)
                             if response_format == "json":
                                 answer = validate_json_output(answer)
                             record_success(selected, selected_model)

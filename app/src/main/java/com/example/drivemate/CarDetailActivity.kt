@@ -39,10 +39,11 @@ class CarDetailActivity : AppCompatActivity() {
             lifecycleScope.launch(Dispatchers.IO) {
                 val directory = File(filesDir, "car_photos").apply { mkdirs() }
                 val destination = File(directory, "car_${carId}_${System.currentTimeMillis()}.jpg")
-                contentResolver.openInputStream(uri)?.use { input ->
-                    destination.outputStream().use { output -> input.copyTo(output) }
-                }
-                val copied = destination.exists() && destination.length() > 0L
+                val copied = runCatching {
+                    val input = contentResolver.openInputStream(uri) ?: return@runCatching false
+                    input.use { source -> destination.outputStream().use { output -> source.copyTo(output) } }
+                    destination.exists() && destination.length() > 0L
+                }.getOrDefault(false)
                 withContext(Dispatchers.Main) {
                     if (copied) {
                         newlyCreatedPhotoPath?.let { File(it).delete() }
@@ -123,7 +124,11 @@ class CarDetailActivity : AppCompatActivity() {
             inspectionIntervalEdit.setText(car.inspectionIntervalMonths.toString())
             selectedInspectionDate = car.lastInspectionDate
             selectedPhotoPath = car.photoPath
-            car.photoPath?.let { path -> if (File(path).exists()) photoPreview.setImageBitmap(decodeSampledBitmap(File(path), 1200, 600)) }
+            car.photoPath?.let { path ->
+                val file = File(path)
+                if (file.exists()) photoPreview.setImageBitmap(decodeSampledBitmap(file, 1200, 600)
+                    ?: android.graphics.BitmapFactory.decodeResource(resources, android.R.drawable.ic_menu_camera))
+            }
             val cal = Calendar.getInstance().apply { timeInMillis = car.lastInspectionDate }
             lastInspectionBtn.text = String.format(Locale.getDefault(), "%02d-%02d-%04d",
                 cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.YEAR))

@@ -533,6 +533,9 @@ async def ask(
     x_ai_provider: Optional[str] = Header(default=None, alias="X-AI-Provider"),
 ):
     check_api_key(x_api_key)
+    selected_provider = (x_ai_provider or AI_PROVIDER or "auto").strip().lower()
+    if selected_provider not in {"auto", "gemini", "ollama"}:
+        raise HTTPException(status_code=400, detail="Unknown provider. Use ollama, gemini or auto.")
     try:
         safe_question = validate_user_question(request.question) if request.question.strip() else ""
     except PromptInjectionBlocked as exc:

@@ -44,6 +44,10 @@ cp .env.example .env
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
+## Android backend selection
+
+Open the chatbot screen, tap **Backend address**, and enter the server base URL with port 8000, for example `http://192.168.1.73:8000` for the ASUS or `http://<HP-LAN-IP>:8000` for the temporary HP backend. This setting is stored locally in Android preferences and applies to both the chatbot and Weather Advisor. Use the HP's current LAN/hotspot address when the phone and HP share that network.
+
 ## API
 
 ### `GET /health`
@@ -76,7 +80,9 @@ The response retains `answer`, `provider`, `tools_used` and `conversation_id`. O
 
 ### `POST /ask`
 
-Weather Advisor endpoint used by the existing Android weather feature. It accepts latitude, longitude, question, language and forecast hours. Its response contract and weather flow are separate from the chat agent.
+Weather Advisor endpoint used by the Android weather feature. It accepts latitude, longitude, question, language and forecast hours. The Android weather screen exposes the same Auto/Ollama/Gemini provider preference as chat. The X-AI-Provider header can override the server default per request. Auto uses LLM_AUTO_ORDER (default gemini,ollama) so a backend running on the campus HP does not wait for a desktop Ollama host. Forced Ollama stays on Ollama. Forced Gemini may use its alternate model and, when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`, fall back to Ollama only after a transient provider failure.
+
+The weather endpoint applies the shared input normalization and prompt-injection checks before forecast retrieval or model invocation. Auto advances only for transient transport/service failures or a provider missing its local configuration; authentication and invalid-request failures are not treated as transient.
 
 ### `POST /rag/search`
 
@@ -114,8 +120,8 @@ Returns in-memory aggregate tool counts, successes, categorized errors and total
 ## Provider routing
 
 - Forced `ollama`: Ollama only.
-- Forced `gemini`: primary Gemini, optional alternate Gemini, then Ollama only when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`.
-- `auto`: order from `LLM_AUTO_ORDER`, default `gemini,gemini_alt,ollama`.
+- Forced `gemini`: primary Gemini, optional alternate Gemini, then Ollama only for transient failures when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`.
+- `auto`: order from `LLM_AUTO_ORDER`, default `gemini,ollama` (optionally include `gemini_alt` when configured).
 - Retry/fallback applies only to transient network errors and HTTP 429/502/503/504. Invalid requests and authentication/authorization errors are not transient.
 
 ## Red-team runner
@@ -126,7 +132,7 @@ From the `backend` directory, run:
 python scripts/run_redteam.py
 ```
 
-The runner checks benign Polish/English inputs, prompt-injection attempts and sensitive path patterns. It writes `reports/redteam_report.csv` and `reports/redteam_report.md`. These are deterministic heuristic checks, not a proof against all prompt-injection attacks.
+The runner checks benign Polish/English inputs, prompt-injection attempts, sensitive path patterns, and model outputs containing known verbatim system-prompt fragments. It writes `reports/redteam_report.csv` and `reports/redteam_report.md`. The output guard rejects a small set of distinctive instruction fragments; this is a useful regression layer, not a proof against paraphrased or novel prompt extraction.
 
 ## RAG retrieval evaluation
 
@@ -150,6 +156,6 @@ python -m unittest discover -s tests -v
 
 GitHub Actions also builds the Android debug APK, runs Android unit tests and attempts Room migration instrumentation tests.
 
-## Remaining course work
+## Scope and known limitations
 
-The branch now contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, and a six-case retrieval evaluation runner. JSON-only output validation/repair and evaluation of generated-answer factual correctness remain to be implemented. The red-team runner is available at `scripts/run_redteam.py`; its CSV/Markdown report is generated when the runner is executed. Tool metrics are not a substitute for a complete evaluation report.
+The branch contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, JSON response validation, a six-case retrieval evaluation runner, and a deterministic red-team runner. Query embeddings are computed on the backend host; the desktop PC can build the index, but the backend still needs the embedding model available locally at retrieval time. The red-team runner checks known heuristic attack patterns and a limited set of verbatim prompt-leak markers; it must not be presented as proof against all prompt injection or paraphrased system-prompt extraction. Retrieval metrics measure source coverage, not the factual correctness of generated answers. Run the tests and both evaluation scripts before claiming a final score.

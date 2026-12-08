@@ -2,7 +2,7 @@ name: DriveMate CI
 
 on:
   push:
-    branches: [main, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening]
+    branches: [main, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening, feature/agent-ai-finalization]
   pull_request:
     branches: [main, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening]
   workflow_dispatch:
@@ -21,9 +21,20 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r backend/requirements.txt
+      - name: Compile backend modules
+        working-directory: backend
+        run: python -m compileall -q app tests
       - name: Run backend regression tests
         working-directory: backend
         run: python -m unittest discover -s tests -v
+      - name: Generate deterministic red-team report
+        working-directory: backend
+        run: python scripts/run_redteam.py
+      - name: Upload red-team report
+        uses: actions/upload-artifact@v4
+        with:
+          name: drivemate-redteam-report
+          path: backend/reports/redteam_report.*
 
   android-build-and-unit-tests:
     runs-on: ubuntu-latest

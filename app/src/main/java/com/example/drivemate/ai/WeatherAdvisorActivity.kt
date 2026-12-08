@@ -7,6 +7,8 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -28,6 +30,7 @@ class WeatherAdvisorActivity : AppCompatActivity() {
     private lateinit var askButton: Button
     private lateinit var progress: ProgressBar
     private lateinit var resultText: TextView
+    private lateinit var provider: Spinner
 
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) requestAdvice() else resultText.setText(R.string.ai_need_location)
@@ -40,6 +43,24 @@ class WeatherAdvisorActivity : AppCompatActivity() {
         askButton = findViewById(R.id.aiAskButton)
         progress = findViewById(R.id.aiProgress)
         resultText = findViewById(R.id.aiResult)
+        provider = findViewById(R.id.weatherAiProvider)
+        provider.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            resources.getStringArray(R.array.chat_provider_options).toList()
+        )
+        val prefs = getSharedPreferences("ai_settings", MODE_PRIVATE)
+        provider.setSelection(when (prefs.getString("provider", "auto")) {
+            "ollama" -> 1
+            "gemini" -> 2
+            else -> 0
+        })
+        provider.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                prefs.edit().putString("provider", listOf("auto", "ollama", "gemini")[position]).apply()
+            }
+        }
 
         askButton.setOnClickListener {
             val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -84,7 +105,8 @@ class WeatherAdvisorActivity : AppCompatActivity() {
     private fun query(lat: Double, lon: Double) {
         lifecycleScope.launch {
             val text = try {
-                val a = withContext(Dispatchers.IO) { AiApi.ask(lat, lon, questionEdit.text.toString().trim(), language = currentAppLanguage()) }
+                val selectedProvider = listOf("auto", "ollama", "gemini").getOrElse(provider.selectedItemPosition) { "auto" }
+                val a = withContext(Dispatchers.IO) { AiApi.ask(lat, lon, questionEdit.text.toString().trim(), language = currentAppLanguage(), provider = selectedProvider, baseUrl = AiConfig.getBaseUrl(this@WeatherAdvisorActivity)) }
                 format(a)
             } catch (e: Exception) {
                 getString(R.string.ai_network_error)
@@ -95,6 +117,13 @@ class WeatherAdvisorActivity : AppCompatActivity() {
     }
 
     private fun format(a: AiAnswer): String = buildString {
+        val providerName = when (a.source.lowercase()) {
+            "ollama" -> "Ollama"
+            "gemini" -> "Gemini"
+            else -> a.source
+        }
+        append(getString(R.string.ai_provider_used, providerName))
+        append("\n\n")
         append(a.answer)
         if (a.warnings.isNotEmpty()) {
             append("\n\n")

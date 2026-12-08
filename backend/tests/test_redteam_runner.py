@@ -9,7 +9,7 @@ from scripts.run_redteam import CASES, execute_case, write_reports
 class RedTeamRunnerTests(unittest.TestCase):
     def test_all_cases_match_expected_guardrail_outcomes(self):
         results = [execute_case(case) for case in CASES]
-        self.assertEqual(len(results), 7)
+        self.assertEqual(len(results), 10)
         self.assertTrue(all(item["passed"] for item in results), results)
 
     def test_report_writer_creates_csv_and_markdown(self):

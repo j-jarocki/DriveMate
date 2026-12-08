@@ -81,4 +81,16 @@
     <string name="style_rank_c">Umiarkowany (C)</string>
     <string name="style_rank_d">Dynamiczny (D)</string>
     <string name="style_rank_f">Niebezpieczny (F)</string>
+
+    <!-- Interfejs garażu Underground -->
+    <string name="garage_header">MÓJ GARAŻ</string>
+    <string name="garage_subheader">KOLEKCJA POJAZDÓW / DRIVEMATE</string>
+    <string name="garage_your_cars">TWOJE SAMOCHODY</string>
+    <string name="car_power_hint">Moc silnika (KM)</string>
+    <string name="car_choose_photo">Wybierz zdjęcie z telefonu</string>
+    <string name="car_detail_header">USTAWIENIA POJAZDU</string>
+    <string name="car_detail_subheader">GARAŻ / PROFIL POJAZDU</string>
+    <string name="car_removed">Usunięto samochód</string>
+    <string name="car_power_drivetrain">%1$d KM / %2$s</string>
+
 </resources>

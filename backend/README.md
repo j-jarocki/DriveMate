@@ -116,8 +116,8 @@ Returns in-memory aggregate tool counts, successes, categorized errors and total
 ## Provider routing
 
 - Forced `ollama`: Ollama only.
-- Forced `gemini`: primary Gemini, optional alternate Gemini, then Ollama only when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`.
-- `auto`: order from `LLM_AUTO_ORDER`, default `gemini,gemini_alt,ollama`.
+- Forced `gemini`: primary Gemini, optional alternate Gemini, then Ollama only for transient failures when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`.
+- `auto`: order from `LLM_AUTO_ORDER`, default `gemini,ollama` (optionally include `gemini_alt` when configured).
 - Retry/fallback applies only to transient network errors and HTTP 429/502/503/504. Invalid requests and authentication/authorization errors are not transient.
 
 ## Red-team runner

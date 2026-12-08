@@ -7,6 +7,8 @@
     <Spinner android:id="@+id/aiProvider" android:layout_width="match_parent" android:layout_height="wrap_content"/>
     <Button android:id="@+id/chatServer" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:text="@string/ai_backend_url_button"/>
+    <CheckBox android:id="@+id/chatUseRag" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/chat_rag_toggle"/>
     <ProgressBar android:id="@+id/chatProgress" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:visibility="gone"/>
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">

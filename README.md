@@ -18,4 +18,10 @@ DriveMate is an Android application for managing cars, recording trips and revie
 - Provider retry/fallback policy and actual provider/model metadata in `/chat`.
 - Tool execution logs and aggregate counters at `/metrics/tools`.
 
-Mini-RAG, retrieval evaluation and an automated red-team report are not yet integrated.
+- Shared Auto provider order for chatbot and weather assistant; weather requests can explicitly select Gemini, Ollama or Auto.
+- Weather /ask validates user input with the same prompt-injection guardrail before fetching forecasts or invoking an LLM.
+- Optional mini-RAG using multilingual-e5-small embeddings and SQLite-vec, with source-attributed context in /chat.
+- Retrieval evaluation and a deterministic red-team runner that produces CSV/Markdown reports.
+- Tool execution logs and aggregate counters at /metrics/tools.
+
+The red-team runner is a heuristic regression suite, not a formal proof that prompt injection or prompt extraction is impossible. The backend computes query embeddings locally; the desktop PC can build the index, but is not required to remain online for each retrieval.

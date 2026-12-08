@@ -32,6 +32,10 @@ class AppDataValidationError(ValueError):
     """Raised when the app_data envelope itself has an invalid shape."""
 
 
+class ModelOutputValidationError(RuntimeError):
+    """Raised when a requested structured model response is not valid JSON."""
+
+
 MAX_QUESTION_CHARS = 2000
 MAX_APP_DATA_BYTES = 256_000
 MAX_CARS = 20
@@ -485,6 +489,59 @@ def execute_tool(name: str, args: dict, context: dict) -> dict:
     return {"error": f"Unknown tool: {name}"}
 
 
+def validate_json_output(raw: str) -> str:
+    """Repair simple wrappers/fences and enforce the DriveMate JSON answer contract."""
+    if not isinstance(raw, str) or not raw.strip() or len(raw) > 20_000:
+        raise ModelOutputValidationError("Model returned an empty or oversized JSON response.")
+    candidate = raw.strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", candidate, flags=re.IGNORECASE | re.DOTALL)
+    if fenced:
+        candidate = fenced.group(1).strip()
+
+    # Allow a short preamble around one JSON object, but never repair its internal syntax.
+    start = candidate.find("{")
+    if start < 0:
+        raise ModelOutputValidationError("Model response does not contain a JSON object.")
+    depth = 0
+    in_string = False
+    escaped = False
+    end = -1
+    for index in range(start, len(candidate)):
+        char = candidate[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                end = index + 1
+                break
+    if end < 0:
+        raise ModelOutputValidationError("Model returned malformed or incomplete JSON.")
+    try:
+        parsed = json.loads(candidate[start:end])
+    except (TypeError, ValueError) as exc:
+        raise ModelOutputValidationError("Model returned malformed JSON.") from exc
+    if not isinstance(parsed, dict) or set(parsed) - {"answer", "facts"}:
+        raise ModelOutputValidationError("JSON response must contain only answer and facts fields.")
+    answer = parsed.get("answer")
+    facts = parsed.get("facts", [])
+    if not isinstance(answer, str) or not answer.strip():
+        raise ModelOutputValidationError("JSON response requires a non-empty string answer.")
+    if not isinstance(facts, list) or any(not isinstance(item, str) for item in facts):
+        raise ModelOutputValidationError("JSON response facts must be an array of strings.")
+    return json.dumps({"answer": answer.strip(), "facts": facts}, ensure_ascii=False)
+
+
 def _system_prompt(language: str) -> str:
     lang = "English" if language == "en" else "Polish"
     return (
@@ -639,10 +696,13 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                     gemini_fallback_to_ollama: bool = True,
                     auto_order: str = "gemini,gemini_alt,ollama",
                     metadata: dict[str, Any] | None = None,
-                    use_rag: bool = False, rag_k: int = 4) -> tuple[str, str, list[str]]:
+                    use_rag: bool = False, rag_k: int = 4,
+                    response_format: str = "text") -> tuple[str, str, list[str]]:
     provider = provider.lower()
     if provider not in {"ollama", "gemini", "auto"}:
         raise ValueError("provider must be ollama, gemini or auto")
+    if response_format not in {"text", "json"}:
+        raise ValueError("response_format must be text or json")
     question = validate_user_question(question)
     context, context_warnings = validate_app_data(context)
     order = _provider_order(provider, ollama_model, gemini_key, gemini_model,
@@ -697,6 +757,12 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
         except Exception as exc:
             logger.warning("RAG retrieval unavailable error_type=%s", type(exc).__name__)
             context_warnings.append("RAG retrieval unavailable; answering without retrieved context.")
+    if response_format == "json":
+        current_user_text += (
+            "\n\nOUTPUT CONTRACT: Return exactly one valid JSON object with "
+            "two fields: \"answer\" (non-empty string) and \"facts\" (array of strings). "
+            "Do not use Markdown fences or surrounding prose."
+        )
     errors = []
     executed_tool_results = {}
 
@@ -742,6 +808,8 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                             answer = (message.get("content") or "").strip()
                             if not answer:
                                 raise RuntimeError("Ollama returned an empty answer")
+                            if response_format == "json":
+                                answer = validate_json_output(answer)
                             record_success(selected, selected_model)
                             return answer, selected, tools_used
                         for call in tool_calls:
@@ -770,6 +838,8 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                             answer = "".join(p.get("text", "") for p in parts).strip()
                             if not answer:
                                 raise RuntimeError("Gemini returned an empty answer")
+                            if response_format == "json":
+                                answer = validate_json_output(answer)
                             record_success(selected, selected_model)
                             return answer, selected, tools_used
                         contents.append(content)

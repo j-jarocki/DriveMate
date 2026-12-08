@@ -84,7 +84,7 @@ Semantic search over the curated DriveMate knowledge base. Request fields: `quer
 
 ### Optional RAG in `POST /chat`
 
-The existing chat contract is backward compatible. Set `use_rag=true` and optionally `rag_k=4` to retrieve knowledge chunks before the provider call. The response adds `rag_used` and `rag_sources`. If retrieval is unavailable, normal chat continues and reports a warning in `context_warnings`.
+The existing chat contract is backward compatible. Set `use_rag=true` and optionally `rag_k=4` to retrieve knowledge chunks before the provider call. The response adds `rag_used` and `rag_sources`. If retrieval is unavailable, normal chat continues and reports a warning in `context_warnings`. Set `response_format="json"` to require a JSON object with `answer` (string) and `facts` (string array); the backend strips simple Markdown/preamble wrappers and rejects malformed or schema-invalid output. The default `text` mode is unchanged.
 
 Build the index once from the curated Markdown documents:
 

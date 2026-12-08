@@ -566,6 +566,7 @@ class ChatRequest(BaseModel):
     history: list[dict] = Field(default_factory=list)
     use_rag: bool = False
     rag_k: int = Field(default=4, ge=1, le=10)
+    response_format: str = Field(default="text", pattern="^(text|json)$")
 
 
 class ChatResponse(BaseModel):
@@ -580,6 +581,7 @@ class ChatResponse(BaseModel):
     context_warnings: list[str] = Field(default_factory=list)
     rag_used: bool = False
     rag_sources: list[str] = Field(default_factory=list)
+    response_format: str = "text"
 
 
 class RagSearchRequest(BaseModel):
@@ -659,6 +661,7 @@ async def chat(
             metadata=run_metadata,
             use_rag=request.use_rag,
             rag_k=request.rag_k,
+            response_format=request.response_format,
         )
         return ChatResponse(
             answer=answer,
@@ -672,6 +675,7 @@ async def chat(
             context_warnings=run_metadata.get("context_warnings", []),
             rag_used=run_metadata.get("rag_used", False),
             rag_sources=run_metadata.get("rag_sources", []),
+            response_format=request.response_format,
         )
     except PromptInjectionBlocked as exc:
         raise HTTPException(status_code=403, detail="Request blocked by security guardrails.") from exc

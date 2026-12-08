@@ -89,7 +89,7 @@ object AiApi {
 }
 
 
-data class ChatAnswer(val answer: String, val provider: String, val toolsUsed: List<String>, val conversationId: String)
+data class ChatAnswer(val answer: String, val provider: String, val toolsUsed: List<String>, val conversationId: String, val model: String? = null, val requestedProvider: String? = null, val fallbackUsed: Boolean = false)
 
 object AiChatApi {
     fun ask(question: String, language: String, provider: String, cars: org.json.JSONArray,
@@ -121,7 +121,7 @@ object AiChatApi {
             val json = JSONObject(response)
             val tools = json.optJSONArray("tools_used")
             val used = buildList { if (tools != null) for (i in 0 until tools.length()) add(tools.getString(i)) }
-            return ChatAnswer(json.getString("answer"), json.optString("provider"), used, json.optString("conversation_id"))
+            return ChatAnswer(json.getString("answer"), json.optString("provider"), used, json.optString("conversation_id"), json.optString("model").takeIf { it.isNotBlank() }, json.optString("requested_provider").takeIf { it.isNotBlank() }, json.optBoolean("fallback_used", false))
         } finally {
             conn.disconnect()
         }

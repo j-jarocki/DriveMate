@@ -1,5 +1,7 @@
 package com.example.drivemate.ai
 
+import android.content.Context
+import android.net.Uri
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -7,7 +9,35 @@ import java.net.URL
 /** Konfiguracja backendu. Emulator Androida widzi komputer hosta pod 10.0.2.2. Na produkcji uÄąÄ˝yj HTTPS. */
 object AiConfig {
     const val BASE_URL = "http://192.168.1.73:8000"
-    const val API_KEY = "" // opcjonalnie; nie traktuj jako sekretu (jest w APK)
+    const val API_KEY = "" // optional; APK value is not a secret
+    private const val PREFS = "ai_settings"
+    private const val BACKEND_URL_KEY = "backend_url"
+
+    fun getBaseUrl(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(BACKEND_URL_KEY, BASE_URL)
+            ?.trim()
+            ?.trimEnd('/')
+            ?.takeIf { validateBaseUrl(it) }
+            ?: BASE_URL
+
+    fun validateBaseUrl(value: String): Boolean {
+        return try {
+            val uri = Uri.parse(value.trim())
+            (uri.scheme == "http" || uri.scheme == "https") &&
+                !uri.host.isNullOrBlank() && uri.userInfo == null &&
+                uri.query == null && uri.fragment == null &&
+                (uri.path.isNullOrEmpty() || uri.path == "/")
+        } catch (_: Exception) { false }
+    }
+
+    fun saveBaseUrl(context: Context, value: String): Boolean {
+        val normalized = value.trim().trimEnd('/')
+        if (!validateBaseUrl(normalized)) return false
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(BACKEND_URL_KEY, normalized).apply()
+        return true
+    }
 }
 
 data class RoadWarning(val code: String, val severity: String, val hourOffset: Int, val message: String, val advice: String)

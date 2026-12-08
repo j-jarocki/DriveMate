@@ -16,6 +16,9 @@
         <Button android:id="@+id/chooseCarPhotoBtn" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:text="@string/car_choose_photo"
             android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text"/>
+        <Button android:id="@+id/removeCarPhotoBtn" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/car_remove_photo"
+            android:backgroundTint="@color/underground_panel" android:textColor="@color/underground_text"/>
         <EditText android:id="@+id/carNameEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:hint="@string/car_name_hint" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
         <EditText android:id="@+id/carMileageEdit" android:layout_width="match_parent" android:layout_height="wrap_content"

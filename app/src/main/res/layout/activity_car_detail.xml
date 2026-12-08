@@ -1,63 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <EditText android:id="@+id/carNameEdit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/car_name_hint" />
-
-        <EditText android:id="@+id/carMileageEdit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/mileage_hint"
-            android:inputType="numberDecimal" />
-
-        <EditText android:id="@+id/oilChangeMileageEdit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/oil_mileage_hint"
-            android:inputType="numberDecimal" />
-
-        <EditText android:id="@+id/oilIntervalEdit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/oil_interval_hint"
-            android:inputType="number" />
-
-        <EditText android:id="@+id/inspectionIntervalEdit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/inspection_interval_hint"
-            android:inputType="number" />
-
-        <Button android:id="@+id/lastInspectionBtn"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/choose_inspection_date" />
-
-        <Button android:id="@+id/updateOilBtn"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/change_oil_now" />
-
-        <Button android:id="@+id/updateInspectionBtn"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/do_inspection_now" />
-
-        <Button android:id="@+id/saveCarBtn"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/save_car"
-            android:backgroundTint="#4CAF50"
-            android:layout_marginTop="20dp" />
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/underground_bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="18dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="VEHICLE SETUP" android:textColor="@color/underground_text"
+            android:textSize="24sp" android:textStyle="bold" android:letterSpacing="0.1"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="GARAGE / VEHICLE PROFILE" android:textColor="@color/underground_blue_bright"
+            android:textSize="10sp" android:letterSpacing="0.15" android:paddingBottom="14dp"/>
+        <ImageView android:id="@+id/carPhotoPreview" android:layout_width="match_parent"
+            android:layout_height="180dp" android:scaleType="centerCrop"
+            android:background="@color/underground_panel" android:src="@android:drawable/ic_menu_camera"/>
+        <Button android:id="@+id/chooseCarPhotoBtn" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Choose photo from phone"
+            android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text"/>
+        <EditText android:id="@+id/carNameEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/car_name_hint" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <EditText android:id="@+id/carMileageEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/mileage_hint" android:inputType="numberDecimal" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <EditText android:id="@+id/powerHpEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="Engine power (HP)" android:inputType="number" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <Spinner android:id="@+id/drivetrainEditSpinner" android:layout_width="match_parent" android:layout_height="48dp"/>
+        <EditText android:id="@+id/oilChangeMileageEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/oil_mileage_hint" android:inputType="numberDecimal" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <EditText android:id="@+id/oilIntervalEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/oil_interval_hint" android:inputType="number" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <EditText android:id="@+id/inspectionIntervalEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/inspection_interval_hint" android:inputType="number" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <Button android:id="@+id/lastInspectionBtn" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/choose_inspection_date" android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text"/>
+        <Button android:id="@+id/updateOilBtn" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/change_oil_now" android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text"/>
+        <Button android:id="@+id/updateInspectionBtn" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/do_inspection_now" android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text"/>
+        <Button android:id="@+id/saveCarBtn" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/save_car" android:backgroundTint="@color/underground_blue" android:textColor="@android:color/white"/>
     </LinearLayout>
 </ScrollView>

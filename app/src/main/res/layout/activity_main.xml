@@ -9,14 +9,14 @@
             android:text="DRIVEMATE" android:textColor="@color/underground_text"
             android:textSize="32sp" android:textStyle="bold" android:letterSpacing="0.14"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="YOUR DRIVE. YOUR MACHINE." android:textColor="@color/underground_blue_bright"
+            android:text="@string/dashboard_tagline" android:textColor="@color/underground_blue_bright"
             android:textSize="10sp" android:letterSpacing="0.2" android:paddingBottom="28dp"/>
         <TextView android:id="@+id/mainRankText" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="@color/underground_text"
             android:textSize="14sp" android:textStyle="bold" android:padding="14dp"
             android:background="@color/underground_panel" android:layout_marginBottom="22dp"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="QUICK ACCESS" android:textColor="@color/underground_blue_bright"
+            android:text="@string/dashboard_quick_access" android:textColor="@color/underground_blue_bright"
             android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.18"
             android:paddingBottom="8dp"/>
         <Button android:id="@+id/btnStartDrive" android:layout_width="match_parent" android:layout_height="54dp"

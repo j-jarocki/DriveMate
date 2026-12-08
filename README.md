@@ -4,7 +4,7 @@ DriveMate is an Android application for managing cars, recording trips and revie
 
 ## Main components
 
-- Android client: Kotlin, Room, GPS trip recording and AI chat.
+- Android client: Kotlin, Room, GPS trip recording and AI chat. The AI backend URL is configurable in the chat screen, so the phone can switch between the ASUS and HP servers without rebuilding the APK.
 - Backend: FastAPI endpoints `/ask`, `/chat`, provider routing and validated read-only tools.
 - LLM providers: Gemini API and Ollama hosted separately from the backend.
 - Backend setup and API examples: [backend/README.md](backend/README.md).

@@ -110,6 +110,14 @@ class GarageActivity : AppCompatActivity() {
         }
     }
 
+    private fun decodeSampledBitmap(file: File, reqWidth: Int, reqHeight: Int): android.graphics.Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        var sample = 1
+        while (bounds.outWidth / sample > reqWidth * 2 || bounds.outHeight / sample > reqHeight * 2) sample *= 2
+        return BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
     private inner class CarAdapter : BaseAdapter() {
         override fun getCount() = cars.size
         override fun getItem(position: Int) = cars[position]
@@ -130,7 +138,7 @@ class GarageActivity : AppCompatActivity() {
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 setBackgroundColor(Color.rgb(32, 40, 50))
                 val file = car.photoPath?.let(::File)
-                if (file != null && file.exists()) setImageBitmap(BitmapFactory.decodeFile(file.absolutePath))
+                if (file != null && file.exists()) setImageBitmap(decodeSampledBitmap(file, 500, 400))
                 else setImageResource(android.R.drawable.ic_menu_camera)
             }
             root.addView(photo)

@@ -167,6 +167,7 @@ class CarDetailActivity : AppCompatActivity() {
             withContext(Dispatchers.Main) {
                 photoSaved = true
                 if (car.photoPath != selectedPhotoPath) car.photoPath?.let { File(it).delete() }
+                newlyCreatedPhotoPath?.takeIf { it != selectedPhotoPath }?.let { File(it).delete() }
                 newlyCreatedPhotoPath = null
                 Toast.makeText(this@CarDetailActivity, getString(R.string.saved), Toast.LENGTH_SHORT).show()
                 finish()

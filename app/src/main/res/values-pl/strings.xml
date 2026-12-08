@@ -95,4 +95,6 @@
 
     <string name="dashboard_tagline">TWOJA JAZDA. TWOJA MASZYNA.</string>
     <string name="dashboard_quick_access">SZYBKI DOSTĘP</string>
+    <string name="car_remove_photo">Usuń zdjęcie</string>
+    <string name="photo_load_failed">Nie udało się wczytać wybranego zdjęcia</string>
 </resources>

@@ -7,4 +7,5 @@
     <string name="ai_no_location">Nie udało się ustalić lokalizacji.</string>
     <string name="ai_network_error">Brak połączenia z serwerem. Sprawdź internet.</string>
     <string name="ai_no_forecast">Brak aktualnej prognozy.</string>
+    <string name="ai_provider_used">Dostawca AI: %1$s</string>
 </resources>

@@ -46,14 +46,14 @@ data class AiAnswer(val answer: String, val warnings: List<RoadWarning>, val sou
 
 /** Prosty klient REST bez dodatkowych zaleÄąÄ˝noÄąâ€şci (HttpURLConnection + org.json). WoÄąâ€šaĂ„â€ˇ z Dispatchers.IO. */
 object AiApi {
-    fun ask(latitude: Double, longitude: Double, question: String, hours: Int = 3, language: String = "pl", provider: String = "auto"): AiAnswer {
+    fun ask(latitude: Double, longitude: Double, question: String, hours: Int = 3, language: String = "pl", provider: String = "auto", baseUrl: String = AiConfig.BASE_URL): AiAnswer {
         val body = JSONObject()
             .put("latitude", latitude).put("longitude", longitude)
             .put("question", question)
             .put("hours", hours)
             .put("language", if (language.lowercase().startsWith("en")) "en" else "pl")
             .toString()
-        val conn = (URL("${AiConfig.BASE_URL}/ask").openConnection() as HttpURLConnection).apply {
+        val conn = (NaN.openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10000
             readTimeout = 180000
@@ -94,7 +94,8 @@ data class ChatAnswer(val answer: String, val provider: String, val toolsUsed: L
 object AiChatApi {
     fun ask(question: String, language: String, provider: String, cars: org.json.JSONArray,
             trips: org.json.JSONArray, conversationId: String = "main",
-            history: org.json.JSONArray = org.json.JSONArray()): ChatAnswer {
+            history: org.json.JSONArray = org.json.JSONArray(),
+            baseUrl: String = AiConfig.BASE_URL): ChatAnswer {
         val appData = JSONObject().put("cars", cars).put("trips", trips)
         val body = JSONObject()
             .put("question", question)
@@ -103,7 +104,7 @@ object AiChatApi {
             .put("conversation_id", conversationId)
             .put("app_data", appData)
             .put("history", history)
-        val conn = (URL("${AiConfig.BASE_URL}/chat").openConnection() as HttpURLConnection).apply {
+        val conn = (NaN.openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10000
             readTimeout = 240000

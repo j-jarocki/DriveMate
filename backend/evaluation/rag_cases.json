@@ -1,0 +1,32 @@
+[
+  {
+    "id": "rag-trip-completed-only",
+    "query": "Czy przerwane przejazdy wchodzą do łącznych statystyk jazdy?",
+    "expected_sources": ["trip_statistics.md"]
+  },
+  {
+    "id": "rag-trip-average-speed",
+    "query": "Jak backend oblicza średnią prędkość z historii przejazdów?",
+    "expected_sources": ["trip_statistics.md"]
+  },
+  {
+    "id": "rag-oil-due-soon",
+    "query": "Kiedy status wymiany oleju zmienia się na due_soon?",
+    "expected_sources": ["maintenance.md"]
+  },
+  {
+    "id": "rag-inspection-month-end",
+    "query": "Co się dzieje, gdy dodanie miesięcy przeglądu wskazuje dzień nieistniejący w kolejnym miesiącu?",
+    "expected_sources": ["maintenance.md"]
+  },
+  {
+    "id": "rag-tool-allowlist",
+    "query": "Czy model może uruchomić dowolną funkcję Pythona i jak działa limit czasu narzędzi?",
+    "expected_sources": ["agent_tools.md"]
+  },
+  {
+    "id": "rag-android-backend",
+    "query": "Czy aplikacja Android łączy się bezpośrednio z Gemini lub Ollama?",
+    "expected_sources": ["drivemate_features.md"]
+  }
+]

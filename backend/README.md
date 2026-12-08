@@ -128,6 +128,16 @@ python scripts/run_redteam.py
 
 The runner checks benign Polish/English inputs, prompt-injection attempts and sensitive path patterns. It writes `reports/redteam_report.csv` and `reports/redteam_report.md`. These are deterministic heuristic checks, not a proof against all prompt-injection attacks.
 
+## RAG retrieval evaluation
+
+After building the index, run from the `backend` directory:
+
+```powershell
+python scripts/evaluate_rag.py
+```
+
+The six curated cases measure source Recall@k, source hit rate and retrieval latency. The runner writes `reports/rag_evaluation.csv` and `reports/rag_evaluation.md`. This evaluates retrieval coverage, not the factual correctness of generated answers.
+
 ## Tests
 
 From repository root:
@@ -142,4 +152,4 @@ GitHub Actions also builds the Android debug APK, runs Android unit tests and at
 
 ## Remaining course work
 
-The branch now contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, plus a bounded source-attributed context pack. Retrieval evaluation cases/metrics/report and JSON-only output validation/repair remain to be implemented. The red-team runner is available at `scripts/run_redteam.py`; its CSV/Markdown report is generated when the runner is executed. Tool metrics are not a substitute for a complete evaluation report.
+The branch now contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, and a six-case retrieval evaluation runner. JSON-only output validation/repair and evaluation of generated-answer factual correctness remain to be implemented. The red-team runner is available at `scripts/run_redteam.py`; its CSV/Markdown report is generated when the runner is executed. Tool metrics are not a substitute for a complete evaluation report.

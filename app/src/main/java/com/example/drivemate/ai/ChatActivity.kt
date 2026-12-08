@@ -1,6 +1,7 @@
 package com.example.drivemate.ai
 
 import android.os.Bundle
+import android.text.InputType
 import androidx.appcompat.app.AlertDialog
 import android.view.View
 import android.widget.ArrayAdapter
@@ -9,6 +10,7 @@ import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.lifecycleScope
@@ -36,6 +38,7 @@ class ChatActivity : AppCompatActivity() {
         question = findViewById(R.id.chatQuestion)
         send = findViewById(R.id.chatSend)
         findViewById<Button>(R.id.chatClear).setOnClickListener { confirmClearConversation() }
+        findViewById<Button>(R.id.chatServer).setOnClickListener { showBackendSettings() }
         progress = findViewById(R.id.chatProgress)
         provider = findViewById(R.id.aiProvider)
 
@@ -72,6 +75,28 @@ class ChatActivity : AppCompatActivity() {
             }
         }
         send.setOnClickListener { sendMessage() }
+    }
+
+    private fun showBackendSettings() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine(true)
+            setText(AiConfig.getBaseUrl(this@ChatActivity))
+            hint = "http://192.168.1.73:8000"
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.ai_backend_url_title)
+            .setMessage(R.string.ai_backend_url_hint)
+            .setView(input)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                if (AiConfig.saveBaseUrl(this, input.text.toString())) {
+                    Toast.makeText(this, R.string.ai_backend_url_saved, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, R.string.ai_backend_url_invalid, Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
     }
 
     private fun confirmClearConversation() {
@@ -147,7 +172,7 @@ class ChatActivity : AppCompatActivity() {
                         }
                     }
                     AiChatApi.ask(text, currentLanguage(), selected, carsJson, tripsJson,
-                        conversationId, previousHistory)
+                        conversationId, previousHistory, AiConfig.getBaseUrl(this@ChatActivity))
                 }
             }
             answer.onSuccess { result ->

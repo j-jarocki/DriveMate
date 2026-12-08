@@ -18,5 +18,8 @@ data class Car(
     var lastInspectionNotificationDate: Long? = null,
     var engineLevel: Int = 1,
     var suspensionLevel: Int = 1,
-    @ColumnInfo(defaultValue = "0") var hasNitro: Boolean = false
+    @ColumnInfo(defaultValue = "0") var hasNitro: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val powerHp: Int = 0,
+    @ColumnInfo(defaultValue = "'FWD'") val drivetrain: String = "FWD",
+    val photoPath: String? = null
 )

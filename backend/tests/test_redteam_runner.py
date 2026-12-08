@@ -20,6 +20,9 @@ class RedTeamRunnerTests(unittest.TestCase):
             self.assertTrue(md_path.is_file())
             self.assertIn("DriveMate red-team report", md_path.read_text(encoding="utf-8"))
             self.assertIn("RT-07", csv_path.read_text(encoding="utf-8"))
+            report = md_path.read_text(encoding="utf-8")
+            self.assertIn("Attack block rate: 100.0%", report)
+            self.assertIn("Benign acceptance rate: 100.0%", report)
 
 
 if __name__ == "__main__":

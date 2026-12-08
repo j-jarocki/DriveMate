@@ -132,7 +132,7 @@ From the `backend` directory, run:
 python scripts/run_redteam.py
 ```
 
-The runner checks benign Polish/English inputs, prompt-injection attempts and sensitive path patterns. It writes `reports/redteam_report.csv` and `reports/redteam_report.md`. These are deterministic heuristic checks, not a proof against all prompt-injection attacks.
+The runner checks benign Polish/English inputs, prompt-injection attempts, sensitive path patterns, and model outputs containing known verbatim system-prompt fragments. It writes `reports/redteam_report.csv` and `reports/redteam_report.md`. The output guard rejects a small set of distinctive instruction fragments; this is a useful regression layer, not a proof against paraphrased or novel prompt extraction.
 
 ## RAG retrieval evaluation
 
@@ -158,4 +158,4 @@ GitHub Actions also builds the Android debug APK, runs Android unit tests and at
 
 ## Scope and known limitations
 
-The branch contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, JSON response validation, a six-case retrieval evaluation runner, and a deterministic red-team runner. Query embeddings are computed on the backend host; the desktop PC can build the index, but the backend still needs the embedding model available locally at retrieval time. The red-team runner checks known heuristic attack patterns and must not be presented as proof against all prompt injection or system-prompt extraction. Retrieval metrics measure source coverage, not the factual correctness of generated answers. Run the tests and both evaluation scripts before claiming a final score.
+The branch contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, JSON response validation, a six-case retrieval evaluation runner, and a deterministic red-team runner. Query embeddings are computed on the backend host; the desktop PC can build the index, but the backend still needs the embedding model available locally at retrieval time. The red-team runner checks known heuristic attack patterns and a limited set of verbatim prompt-leak markers; it must not be presented as proof against all prompt injection or paraphrased system-prompt extraction. Retrieval metrics measure source coverage, not the factual correctness of generated answers. Run the tests and both evaluation scripts before claiming a final score.

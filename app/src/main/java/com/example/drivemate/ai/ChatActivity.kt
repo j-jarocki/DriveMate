@@ -6,6 +6,7 @@ import androidx.appcompat.app.AlertDialog
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.Spinner
@@ -28,6 +29,7 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var send: Button
     private lateinit var progress: ProgressBar
     private lateinit var provider: Spinner
+    private lateinit var useRag: CheckBox
     private val conversationId = "main"
     private var chatHistory = JSONArray()
 
@@ -41,6 +43,7 @@ class ChatActivity : AppCompatActivity() {
         findViewById<Button>(R.id.chatServer).setOnClickListener { showBackendSettings() }
         progress = findViewById(R.id.chatProgress)
         provider = findViewById(R.id.aiProvider)
+        useRag = findViewById(R.id.chatUseRag)
 
         val historyPrefs = getSharedPreferences("ai_chat_history", MODE_PRIVATE)
         runCatching {
@@ -62,6 +65,10 @@ class ChatActivity : AppCompatActivity() {
             resources.getStringArray(R.array.chat_provider_options).toList()
         )
         val prefs = getSharedPreferences("ai_settings", MODE_PRIVATE)
+        useRag.isChecked = prefs.getBoolean("use_rag", false)
+        useRag.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("use_rag", checked).apply()
+        }
         val selectedProvider = prefs.getString("provider", "auto")
         provider.setSelection(when (selectedProvider) {
             "ollama" -> 1
@@ -137,6 +144,7 @@ class ChatActivity : AppCompatActivity() {
         if (text.isEmpty()) return
         val selected = listOf("auto", "ollama", "gemini").getOrElse(provider.selectedItemPosition) { "auto" }
         val previousHistory = recentHistory(chatHistory, 12)
+        val selectedRag = useRag.isChecked
         chatHistory.put(JSONObject().put("role", "user").put("content", text))
         renderConversation()
         saveConversation()
@@ -172,7 +180,7 @@ class ChatActivity : AppCompatActivity() {
                         }
                     }
                     AiChatApi.ask(text, currentLanguage(), selected, carsJson, tripsJson,
-                        conversationId, previousHistory, AiConfig.getBaseUrl(this@ChatActivity))
+                        conversationId, previousHistory, AiConfig.getBaseUrl(this@ChatActivity), useRag = selectedRag)
                 }
             }
             answer.onSuccess { result ->
@@ -186,6 +194,11 @@ class ChatActivity : AppCompatActivity() {
                 if (result.fallbackUsed) {
                     val requestedProvider = providerDisplayName(result.requestedProvider ?: selected)
                     transcript.append("\n${getString(R.string.chat_provider_fallback, requestedProvider, actualProvider)}")
+                }
+                if (result.ragUsed) {
+                    transcript.append("\n${getString(R.string.chat_rag_sources, result.ragSources.joinToString())}")
+                } else if (result.contextWarnings.any { it.contains("RAG", ignoreCase = true) }) {
+                    transcript.append("\n${getString(R.string.chat_rag_unavailable)}")
                 }
                 if (result.toolsUsed.isNotEmpty()) {
                     transcript.append("\n\n${getString(R.string.chat_tools_label)}: ${result.toolsUsed.joinToString()}")

@@ -76,7 +76,9 @@ The response retains `answer`, `provider`, `tools_used` and `conversation_id`. O
 
 ### `POST /ask`
 
-Weather Advisor endpoint used by the existing Android weather feature. It accepts latitude, longitude, question, language and forecast hours. Its response contract and weather flow are separate from the chat agent.
+Weather Advisor endpoint used by the Android weather feature. It accepts latitude, longitude, question, language and forecast hours. The Android weather screen exposes the same Auto/Ollama/Gemini provider preference as chat. The X-AI-Provider header can override the server default per request. Auto uses LLM_AUTO_ORDER (default gemini,ollama) so a backend running on the campus HP does not wait for a desktop Ollama host. Forced providers never silently switch to another provider.
+
+The weather endpoint applies the shared input normalization and prompt-injection checks before forecast retrieval or model invocation. Auto advances only for transient transport/service failures or a provider missing its local configuration; authentication and invalid-request failures are not treated as transient.
 
 ### `POST /rag/search`
 
@@ -150,6 +152,6 @@ python -m unittest discover -s tests -v
 
 GitHub Actions also builds the Android debug APK, runs Android unit tests and attempts Room migration instrumentation tests.
 
-## Remaining course work
+## Scope and known limitations
 
-The branch now contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, and a six-case retrieval evaluation runner. JSON-only output validation/repair and evaluation of generated-answer factual correctness remain to be implemented. The red-team runner is available at `scripts/run_redteam.py`; its CSV/Markdown report is generated when the runner is executed. Tool metrics are not a substitute for a complete evaluation report.
+The branch contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, JSON response validation, a six-case retrieval evaluation runner, and a deterministic red-team runner. Query embeddings are computed on the backend host; the desktop PC can build the index, but the backend still needs the embedding model available locally at retrieval time. The red-team runner checks known heuristic attack patterns and must not be presented as proof against all prompt injection or system-prompt extraction. Retrieval metrics measure source coverage, not the factual correctness of generated answers. Run the tests and both evaluation scripts before claiming a final score.

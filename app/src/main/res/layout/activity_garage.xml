@@ -5,11 +5,11 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="18dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="MY GARAGE" android:textColor="@color/underground_text"
+            android:text="@string/garage_header" android:textColor="@color/underground_text"
             android:textStyle="bold" android:textSize="25sp" android:letterSpacing="0.12"
             android:paddingBottom="4dp"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="VEHICLE COLLECTION  /  DRIVEMATE" android:textColor="@color/underground_blue_bright"
+            android:text="@string/garage_subheader" android:textColor="@color/underground_blue_bright"
             android:textSize="10sp" android:letterSpacing="0.16" android:paddingBottom="18dp"/>
         <EditText android:id="@+id/carName" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:hint="@string/car_name_hint" android:textColor="@color/underground_text"
@@ -19,7 +19,7 @@
             android:hint="@string/mileage_hint" android:inputType="numberDecimal"
             android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
         <EditText android:id="@+id/powerHp" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="Engine power (HP)" android:inputType="number"
+            android:hint="@string/car_power_hint" android:inputType="number"
             android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
         <Spinner android:id="@+id/drivetrainSpinner" android:layout_width="match_parent" android:layout_height="48dp"
             android:backgroundTint="@color/underground_blue"/>
@@ -36,7 +36,7 @@
             android:text="@string/choose_inspection_date" android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text"/>
         <Button android:id="@+id/addCarButton" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/add_car" android:backgroundTint="@color/underground_blue" android:textColor="@android:color/white"/>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="YOUR CARS"
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/garage_your_cars"
             android:textColor="@color/underground_blue_bright" android:textStyle="bold" android:letterSpacing="0.12"
             android:paddingTop="22dp" android:paddingBottom="10dp"/>
         <ListView android:id="@+id/carListView" android:layout_width="match_parent" android:layout_height="wrap_content"

@@ -1,148 +1,142 @@
 package com.example.drivemate
 
 import android.app.DatePickerDialog
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
-import android.widget.Button
-import android.widget.EditText
-import android.widget.Toast
+import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.drivemate.data.CarDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.*
 
 class CarDetailActivity : AppCompatActivity() {
-
     private lateinit var db: CarDatabase
     private var carId: Int = 0
     private lateinit var car: Car
-
     private lateinit var nameEdit: EditText
     private lateinit var mileageEdit: EditText
+    private lateinit var powerEdit: EditText
+    private lateinit var drivetrainSpinner: Spinner
     private lateinit var oilChangeMileageEdit: EditText
     private lateinit var oilIntervalEdit: EditText
     private lateinit var inspectionIntervalEdit: EditText
     private lateinit var lastInspectionBtn: Button
-    private lateinit var updateOilBtn: Button
-    private lateinit var updateInspectionBtn: Button
-    private lateinit var saveBtn: Button
-
+    private lateinit var photoPreview: ImageView
     private var selectedInspectionDate: Long? = null
+    private var selectedPhotoPath: String? = null
+    private val driveTypes = listOf("FWD", "RWD", "AWD", "4WD")
+
+    private val photoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null && ::car.isInitialized) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val directory = File(filesDir, "car_photos").apply { mkdirs() }
+                val destination = File(directory, "car_${carId}_${System.currentTimeMillis()}.jpg")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    destination.outputStream().use { output -> input.copyTo(output) }
+                }
+                selectedPhotoPath = destination.absolutePath
+                withContext(Dispatchers.Main) {
+                    photoPreview.setImageBitmap(BitmapFactory.decodeFile(destination.absolutePath))
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_car_detail)
-
         db = CarDatabase.getDatabase(this)
         carId = intent.getIntExtra("car_id", 0)
 
         nameEdit = findViewById(R.id.carNameEdit)
         mileageEdit = findViewById(R.id.carMileageEdit)
+        powerEdit = findViewById(R.id.powerHpEdit)
+        drivetrainSpinner = findViewById(R.id.drivetrainEditSpinner)
         oilChangeMileageEdit = findViewById(R.id.oilChangeMileageEdit)
         oilIntervalEdit = findViewById(R.id.oilIntervalEdit)
         inspectionIntervalEdit = findViewById(R.id.inspectionIntervalEdit)
         lastInspectionBtn = findViewById(R.id.lastInspectionBtn)
-        updateOilBtn = findViewById(R.id.updateOilBtn)
-        updateInspectionBtn = findViewById(R.id.updateInspectionBtn)
-        saveBtn = findViewById(R.id.saveCarBtn)
+        photoPreview = findViewById(R.id.carPhotoPreview)
 
+        drivetrainSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, driveTypes)
+        findViewById<Button>(R.id.chooseCarPhotoBtn).setOnClickListener { photoPicker.launch("image/*") }
         loadCar()
 
         lastInspectionBtn.setOnClickListener {
             val cal = Calendar.getInstance()
-            val dpd = DatePickerDialog(this, { _, year, month, dayOfMonth ->
-                cal.set(year, month, dayOfMonth, 0, 0, 0)
-                cal.set(Calendar.MILLISECOND, 0)
+            DatePickerDialog(this, { _, year, month, day ->
+                cal.set(year, month, day, 0, 0, 0); cal.set(Calendar.MILLISECOND, 0)
                 selectedInspectionDate = cal.timeInMillis
-                val dateStr = String.format("%02d-%02d-%04d", dayOfMonth, month+1, year)
-                lastInspectionBtn.text = getString(R.string.last_inspection_date, dateStr)
-            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
-            dpd.show()
+                lastInspectionBtn.text = String.format(Locale.getDefault(), "%02d-%02d-%04d", day, month + 1, year)
+            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
         }
 
-        updateOilBtn.setOnClickListener {
-            val currentMileage = mileageEdit.text.toString().toDoubleOrNull()
-            if (currentMileage != null) {
-                oilChangeMileageEdit.setText(currentMileage.toString())
+        findViewById<Button>(R.id.updateOilBtn).setOnClickListener {
+            val current = mileageEdit.text.toString().toDoubleOrNull()
+            if (current != null) {
+                oilChangeMileageEdit.setText(current.toString())
                 Toast.makeText(this, getString(R.string.oil_mileage_updated), Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(this, getString(R.string.enter_current_mileage), Toast.LENGTH_SHORT).show()
+            } else Toast.makeText(this, getString(R.string.enter_current_mileage), Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.updateInspectionBtn).setOnClickListener {
+            val now = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             }
+            selectedInspectionDate = now.timeInMillis
+            lastInspectionBtn.text = String.format(Locale.getDefault(), "%02d-%02d-%04d",
+                now.get(Calendar.DAY_OF_MONTH), now.get(Calendar.MONTH) + 1, now.get(Calendar.YEAR))
         }
-
-        updateInspectionBtn.setOnClickListener {
-            val today = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            selectedInspectionDate = today
-            val dateStr = String.format("%02d-%02d-%04d",
-                Calendar.getInstance().get(Calendar.DAY_OF_MONTH),
-                Calendar.getInstance().get(Calendar.MONTH)+1,
-                Calendar.getInstance().get(Calendar.YEAR))
-            lastInspectionBtn.text = getString(R.string.last_inspection_date, dateStr)
-            Toast.makeText(this, getString(R.string.inspection_date_updated), Toast.LENGTH_SHORT).show()
-        }
-
-        saveBtn.setOnClickListener {
-            saveCar()
-        }
+        findViewById<Button>(R.id.saveCarBtn).setOnClickListener { saveCar() }
     }
 
     private fun loadCar() {
         lifecycleScope.launch {
-            // FIX: first{} rzucał NoSuchElementException dla usuniętego/nieistniejącego auta
             val loaded = withContext(Dispatchers.IO) { db.carDao().getCarById(carId) }
             if (loaded == null) { finish(); return@launch }
             car = loaded
-
             nameEdit.setText(car.name)
             mileageEdit.setText(car.mileage.toString())
+            powerEdit.setText(if (car.powerHp == 0) "" else car.powerHp.toString())
+            drivetrainSpinner.setSelection(driveTypes.indexOf(car.drivetrain).coerceAtLeast(0))
             oilChangeMileageEdit.setText(car.oilChangeMileage.toString())
             oilIntervalEdit.setText(car.oilIntervalKm.toString())
             inspectionIntervalEdit.setText(car.inspectionIntervalMonths.toString())
-
-            val cal = Calendar.getInstance().apply { timeInMillis = car.lastInspectionDate }
-            val dateStr = String.format("%02d-%02d-%04d",
-                cal.get(Calendar.DAY_OF_MONTH),
-                cal.get(Calendar.MONTH)+1,
-                cal.get(Calendar.YEAR))
-            lastInspectionBtn.text = getString(R.string.last_inspection_date, dateStr)
             selectedInspectionDate = car.lastInspectionDate
+            selectedPhotoPath = car.photoPath
+            car.photoPath?.let { path -> if (File(path).exists()) photoPreview.setImageBitmap(BitmapFactory.decodeFile(path)) }
+            val cal = Calendar.getInstance().apply { timeInMillis = car.lastInspectionDate }
+            lastInspectionBtn.text = String.format(Locale.getDefault(), "%02d-%02d-%04d",
+                cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.YEAR))
         }
     }
 
     private fun saveCar() {
-        if (!::car.isInitialized) return // FIX: zapis przed załadowaniem auta
-        val name = nameEdit.text.toString()
+        if (!::car.isInitialized) return
+        val name = nameEdit.text.toString().trim()
         val mileage = mileageEdit.text.toString().toDoubleOrNull()
-        val oilChange = oilChangeMileageEdit.text.toString().toDoubleOrNull()
-        val oilInterval = oilIntervalEdit.text.toString().toIntOrNull()
-        val inspectionInterval = inspectionIntervalEdit.text.toString().toIntOrNull()
-        val inspectionDate = selectedInspectionDate
-
-        if (name.isBlank() || mileage == null || oilChange == null || oilInterval == null || inspectionInterval == null || inspectionDate == null) {
+        val power = powerEdit.text.toString().toIntOrNull() ?: 0
+        val oil = oilChangeMileageEdit.text.toString().toDoubleOrNull()
+        val oilEvery = oilIntervalEdit.text.toString().toIntOrNull()
+        val inspectionEvery = inspectionIntervalEdit.text.toString().toIntOrNull()
+        val inspectedAt = selectedInspectionDate
+        if (name.isBlank() || mileage == null || power < 0 || oil == null || oilEvery == null ||
+            inspectionEvery == null || inspectedAt == null) {
             Toast.makeText(this, getString(R.string.fill_all_fields), Toast.LENGTH_SHORT).show()
             return
         }
-
-        val updatedCar = car.copy(
-            name = name,
-            mileage = mileage,
-            oilChangeMileage = oilChange,
-            oilIntervalKm = oilInterval,
-            inspectionIntervalMonths = inspectionInterval,
-            lastInspectionDate = inspectionDate,
-            lastOilNotificationDate = null,
-            lastInspectionNotificationDate = null
-        )
-
+        val updated = car.copy(name = name, mileage = mileage, powerHp = power,
+            drivetrain = driveTypes[drivetrainSpinner.selectedItemPosition],
+            oilChangeMileage = oil, oilIntervalKm = oilEvery,
+            inspectionIntervalMonths = inspectionEvery, lastInspectionDate = inspectedAt,
+            photoPath = selectedPhotoPath, lastOilNotificationDate = null, lastInspectionNotificationDate = null)
         lifecycleScope.launch(Dispatchers.IO) {
-            db.carDao().update(updatedCar)
+            db.carDao().update(updated)
             withContext(Dispatchers.Main) {
                 Toast.makeText(this@CarDetailActivity, getString(R.string.saved), Toast.LENGTH_SHORT).show()
                 finish()

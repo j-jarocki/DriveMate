@@ -30,6 +30,8 @@ class CarDetailActivity : AppCompatActivity() {
     private lateinit var photoPreview: ImageView
     private var selectedInspectionDate: Long? = null
     private var selectedPhotoPath: String? = null
+    private var newlyCreatedPhotoPath: String? = null
+    private var photoSaved = false
     private val driveTypes = listOf("FWD", "RWD", "AWD", "4WD")
 
     private val photoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -40,9 +42,17 @@ class CarDetailActivity : AppCompatActivity() {
                 contentResolver.openInputStream(uri)?.use { input ->
                     destination.outputStream().use { output -> input.copyTo(output) }
                 }
-                selectedPhotoPath = destination.absolutePath
+                val copied = destination.exists() && destination.length() > 0L
                 withContext(Dispatchers.Main) {
-                    photoPreview.setImageBitmap(BitmapFactory.decodeFile(destination.absolutePath))
+                    if (copied) {
+                        newlyCreatedPhotoPath?.let { File(it).delete() }
+                        newlyCreatedPhotoPath = destination.absolutePath
+                        selectedPhotoPath = destination.absolutePath
+                        photoPreview.setImageBitmap(decodeSampledBitmap(destination, 1200, 600))
+                    } else {
+                        destination.delete()
+                        Toast.makeText(this@CarDetailActivity, getString(R.string.photo_load_failed), Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -66,6 +76,10 @@ class CarDetailActivity : AppCompatActivity() {
 
         drivetrainSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, driveTypes)
         findViewById<Button>(R.id.chooseCarPhotoBtn).setOnClickListener { photoPicker.launch("image/*") }
+        findViewById<Button>(R.id.removeCarPhotoBtn).setOnClickListener {
+            selectedPhotoPath = null
+            photoPreview.setImageResource(android.R.drawable.ic_menu_camera)
+        }
         loadCar()
 
         lastInspectionBtn.setOnClickListener {
@@ -109,11 +123,24 @@ class CarDetailActivity : AppCompatActivity() {
             inspectionIntervalEdit.setText(car.inspectionIntervalMonths.toString())
             selectedInspectionDate = car.lastInspectionDate
             selectedPhotoPath = car.photoPath
-            car.photoPath?.let { path -> if (File(path).exists()) photoPreview.setImageBitmap(BitmapFactory.decodeFile(path)) }
+            car.photoPath?.let { path -> if (File(path).exists()) photoPreview.setImageBitmap(decodeSampledBitmap(File(path), 1200, 600)) }
             val cal = Calendar.getInstance().apply { timeInMillis = car.lastInspectionDate }
             lastInspectionBtn.text = String.format(Locale.getDefault(), "%02d-%02d-%04d",
                 cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.YEAR))
         }
+    }
+
+    private fun decodeSampledBitmap(file: File, reqWidth: Int, reqHeight: Int): android.graphics.Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        var sample = 1
+        while (bounds.outWidth / sample > reqWidth * 2 || bounds.outHeight / sample > reqHeight * 2) sample *= 2
+        return BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
+    override fun onDestroy() {
+        if (!photoSaved) newlyCreatedPhotoPath?.let { File(it).delete() }
+        super.onDestroy()
     }
 
     private fun saveCar() {
@@ -138,6 +165,9 @@ class CarDetailActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             db.carDao().update(updated)
             withContext(Dispatchers.Main) {
+                photoSaved = true
+                if (car.photoPath != selectedPhotoPath) car.photoPath?.let { File(it).delete() }
+                newlyCreatedPhotoPath = null
                 Toast.makeText(this@CarDetailActivity, getString(R.string.saved), Toast.LENGTH_SHORT).show()
                 finish()
             }

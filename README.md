@@ -17,7 +17,7 @@ DriveMate is an Android application for managing cars, recording trips and revie
 - Bounded and sanitized Room data before it is passed to tools.
 - Shared Auto provider order for chatbot and weather assistant; weather requests can explicitly select Gemini, Ollama or Auto.
 - Weather /ask validates user input with the same prompt-injection guardrail before fetching forecasts or invoking an LLM.
-- Optional mini-RAG using multilingual-e5-small embeddings and SQLite-vec, with source-attributed context in /chat.
+- Optional mini-RAG using multilingual-e5-small embeddings and SQLite-vec, with source-attributed context in `/chat`; the Android chatbot exposes a persisted RAG toggle and displays retrieved sources or an unavailable-index warning.
 - Retrieval evaluation and a 10-case deterministic red-team runner that produces CSV/Markdown reports.
 - Tool execution logs and aggregate counters at `/metrics/tools`.
 

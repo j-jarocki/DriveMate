@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 class RoomMigrationTest {
 
     @Test
-    fun migration3To5_preservesCarsAndCreatesTripTableAndIndexes() {
+    fun migration3To6_preservesCarsAndCreatesTripTableAndIndexes() {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "drivemate_migration_test.db"
         appContext.deleteDatabase(databaseName)
@@ -69,7 +69,8 @@ class RoomMigrationTest {
                 CarDatabase.MIGRATION_1_2,
                 CarDatabase.MIGRATION_2_3,
                 CarDatabase.MIGRATION_3_4,
-                CarDatabase.MIGRATION_4_5
+                CarDatabase.MIGRATION_4_5,
+                CarDatabase.MIGRATION_5_6
             )
             .build()
 

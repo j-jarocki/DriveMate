@@ -11,6 +11,9 @@
     <string name="chat_model_used">Model: %1$s</string>
     <string name="chat_provider_fallback">Przełączenie: %1$s → %2$s</string>
     <string name="chat_provider_auto">Automatyczny</string>
+    <string name="chat_rag_toggle">Korzystaj z bazy wiedzy DriveMate (RAG)</string>
+    <string name="chat_rag_sources">Źródła RAG: %1$s</string>
+    <string name="chat_rag_unavailable">Baza RAG jest niedostępna lub nie znaleziono źródeł; odpowiedź wygenerowano bez kontekstu z bazy.</string>
     <string name="ai_backend_url_button">Adres backendu</string>
     <string name="ai_backend_url_title">Adres serwera AI</string>
     <string name="ai_backend_url_hint">Podaj adres serwera wraz z portem, np. http://192.168.1.73:8000</string>

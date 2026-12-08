@@ -94,4 +94,6 @@
 
     <string name="dashboard_tagline">YOUR DRIVE. YOUR MACHINE.</string>
     <string name="dashboard_quick_access">QUICK ACCESS</string>
+    <string name="car_remove_photo">Remove photo</string>
+    <string name="photo_load_failed">Could not load the selected photo</string>
 </resources>

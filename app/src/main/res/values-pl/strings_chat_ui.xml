@@ -4,6 +4,9 @@
     <string name="chat_assistant_name">DriveMate</string>
     <string name="chat_tools_label">Użyte narzędzia</string>
     <string name="chat_backend_error">Nie udało się połączyć z backendem AI.</string>
+    <string name="chat_clear">Wyczyść czat</string>
+    <string name="chat_clear_title">Wyczyścić rozmowę?</string>
+    <string name="chat_clear_confirm">Usunąć zapisaną historię rozmowy z tego urządzenia?</string>
     <string-array name="chat_provider_options">
         <item>Automatyczny</item>
         <item>Ollama</item>

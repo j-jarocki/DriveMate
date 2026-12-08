@@ -6,20 +6,26 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Konfiguracja backendu. Emulator Androida widzi komputer hosta pod 10.0.2.2. Na produkcji uÄąÄ˝yj HTTPS. */
+/** Konfiguracja backendu. Telefon łączy się z backendem ASUS przez Tailscale. */
 object AiConfig {
-    const val BASE_URL = "http://192.168.1.73:8000"
+    const val BASE_URL = "http://100.99.64.40:8000"
     const val API_KEY = "" // optional; APK value is not a secret
     private const val PREFS = "ai_settings"
     private const val BACKEND_URL_KEY = "backend_url"
+    private const val LEGACY_LAN_BASE_URL = "http://192.168.1.73:8000"
 
-    fun getBaseUrl(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(BACKEND_URL_KEY, BASE_URL)
-            ?.trim()
-            ?.trimEnd('/')
-            ?.takeIf { validateBaseUrl(it) }
-            ?: BASE_URL
+    fun getBaseUrl(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val saved = prefs.getString(BACKEND_URL_KEY, null)?.trim()?.trimEnd('/')
+
+        // Migrate the previously used LAN address without overwriting custom server URLs.
+        if (saved == LEGACY_LAN_BASE_URL) {
+            prefs.edit().putString(BACKEND_URL_KEY, BASE_URL).apply()
+            return BASE_URL
+        }
+
+        return saved?.takeIf { validateBaseUrl(it) } ?: BASE_URL
+    }
 
     fun validateBaseUrl(value: String): Boolean {
         return try {
@@ -44,7 +50,7 @@ data class RoadWarning(val code: String, val severity: String, val hourOffset: I
 
 data class AiAnswer(val answer: String, val warnings: List<RoadWarning>, val source: String, val weatherOk: Boolean)
 
-/** Prosty klient REST bez dodatkowych zaleÄąÄ˝noÄąâ€şci (HttpURLConnection + org.json). WoÄąâ€šaĂ„â€ˇ z Dispatchers.IO. */
+/** Prosty klient REST bez dodatkowych zależności (HttpURLConnection + org.json). Wołać z Dispatchers.IO. */
 object AiApi {
     fun ask(latitude: Double, longitude: Double, question: String, hours: Int = 3, language: String = "pl", provider: String = "auto", baseUrl: String = AiConfig.BASE_URL): AiAnswer {
         val body = JSONObject()

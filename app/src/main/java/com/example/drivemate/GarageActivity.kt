@@ -59,7 +59,7 @@ class GarageActivity : AppCompatActivity() {
                 db.carDao().delete(car)
                 loadCars()
             }
-            Toast.makeText(this, "Vehicle removed", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.car_removed), Toast.LENGTH_SHORT).show()
             true
         }
 
@@ -144,7 +144,7 @@ class GarageActivity : AppCompatActivity() {
                 textSize = 16f; typeface = Typeface.DEFAULT_BOLD; letterSpacing = 0.04f
             })
             info.addView(TextView(this@GarageActivity).apply {
-                text = if (car.powerHp > 0) "${car.powerHp} HP  /  ${car.drivetrain}" else car.drivetrain
+                text = if (car.powerHp > 0) getString(R.string.car_power_drivetrain, car.powerHp, car.drivetrain) else car.drivetrain
                 setTextColor(blue); textSize = 12f; setPadding(0, 5.dp(), 0, 2.dp())
             })
             info.addView(TextView(this@GarageActivity).apply {

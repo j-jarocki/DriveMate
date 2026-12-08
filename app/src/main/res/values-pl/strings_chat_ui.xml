@@ -7,6 +7,10 @@
     <string name="chat_clear">Wyczyść czat</string>
     <string name="chat_clear_title">Wyczyścić rozmowę?</string>
     <string name="chat_clear_confirm">Usunąć zapisaną historię rozmowy z tego urządzenia?</string>
+    <string name="chat_provider_used">Dostawca AI: %1$s</string>
+    <string name="chat_model_used">Model: %1$s</string>
+    <string name="chat_provider_fallback">Przełączenie: %1$s → %2$s</string>
+    <string name="chat_provider_auto">Automatyczny</string>
     <string name="ai_backend_url_button">Adres backendu</string>
     <string name="ai_backend_url_title">Adres serwera AI</string>
     <string name="ai_backend_url_hint">Podaj adres serwera wraz z portem, np. http://192.168.1.73:8000</string>

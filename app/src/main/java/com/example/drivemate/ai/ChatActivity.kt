@@ -178,6 +178,15 @@ class ChatActivity : AppCompatActivity() {
             answer.onSuccess { result ->
                 chatHistory.put(JSONObject().put("role", "assistant").put("content", result.answer))
                 renderConversation()
+                val actualProvider = providerDisplayName(result.provider)
+                transcript.append("\n\n${getString(R.string.chat_provider_used, actualProvider)}")
+                result.model?.takeIf { it.isNotBlank() }?.let {
+                    transcript.append("\n${getString(R.string.chat_model_used, it)}")
+                }
+                if (result.fallbackUsed) {
+                    val requestedProvider = providerDisplayName(result.requestedProvider ?: selected)
+                    transcript.append("\n${getString(R.string.chat_provider_fallback, requestedProvider, actualProvider)}")
+                }
                 if (result.toolsUsed.isNotEmpty()) {
                     transcript.append("\n\n${getString(R.string.chat_tools_label)}: ${result.toolsUsed.joinToString()}")
                 }
@@ -192,6 +201,13 @@ class ChatActivity : AppCompatActivity() {
             send.isEnabled = true
             progress.visibility = View.GONE
         }
+    }
+
+    private fun providerDisplayName(value: String): String = when (value.lowercase()) {
+        "ollama" -> "Ollama"
+        "gemini" -> "Gemini"
+        "auto" -> getString(R.string.chat_provider_auto)
+        else -> value
     }
 
     private fun recentHistory(source: JSONArray, limit: Int): JSONArray {

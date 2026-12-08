@@ -7,6 +7,11 @@
     <string name="chat_clear">Wyczyść czat</string>
     <string name="chat_clear_title">Wyczyścić rozmowę?</string>
     <string name="chat_clear_confirm">Usunąć zapisaną historię rozmowy z tego urządzenia?</string>
+    <string name="ai_backend_url_button">Adres backendu</string>
+    <string name="ai_backend_url_title">Adres serwera AI</string>
+    <string name="ai_backend_url_hint">Podaj adres serwera wraz z portem, np. http://192.168.1.73:8000</string>
+    <string name="ai_backend_url_saved">Zapisano adres backendu</string>
+    <string name="ai_backend_url_invalid">Nieprawidłowy adres. Użyj http:// lub https:// oraz hosta i opcjonalnego portu.</string>
     <string-array name="chat_provider_options">
         <item>Automatyczny</item>
         <item>Ollama</item>

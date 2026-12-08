@@ -4,6 +4,9 @@
     <string name="chat_assistant_name">DriveMate</string>
     <string name="chat_tools_label">Tools</string>
     <string name="chat_backend_error">Could not reach the AI backend.</string>
+    <string name="chat_clear">Clear chat</string>
+    <string name="chat_clear_title">Clear conversation</string>
+    <string name="chat_clear_confirm">Delete the saved conversation from this device?</string>
     <string-array name="chat_provider_options">
         <item>Auto</item>
         <item>Ollama</item>

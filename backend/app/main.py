@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .agent import (AppDataValidationError, PromptInjectionBlocked, get_tool_metrics,
-                    run_agent, validate_user_question, _fallback_allowed as agent_fallback_allowed,
+                    run_agent, validate_user_question, validate_assistant_output,
+                    _fallback_allowed as agent_fallback_allowed,
                     _retry_after_seconds)
 from .rag import RAGUnavailable, retrieve_knowledge
 
@@ -435,7 +436,7 @@ def ask_gemini(prompt: str, model: Optional[str] = None) -> str:
             answer = "".join(part.get("text", "") for part in parts).strip()
             if not answer:
                 raise RuntimeError("Gemini zwróciło pustą odpowiedź")
-            return answer
+            return validate_assistant_output(answer)
 
     response.raise_for_status()
     raise RuntimeError("Gemini request retry limit exceeded")

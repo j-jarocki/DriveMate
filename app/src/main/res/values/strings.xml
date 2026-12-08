@@ -92,4 +92,6 @@
     <string name="car_removed">Vehicle removed</string>
     <string name="car_power_drivetrain">%1$d HP / %2$s</string>
 
+    <string name="dashboard_tagline">YOUR DRIVE. YOUR MACHINE.</string>
+    <string name="dashboard_quick_access">QUICK ACCESS</string>
 </resources>

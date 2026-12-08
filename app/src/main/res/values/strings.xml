@@ -80,4 +80,16 @@
     <string name="style_rank_c">Moderate (C)</string>
     <string name="style_rank_d">Aggressive (D)</string>
     <string name="style_rank_f">Dangerous (F)</string>
+
+    <!-- Underground garage UI -->
+    <string name="garage_header">MY GARAGE</string>
+    <string name="garage_subheader">VEHICLE COLLECTION / DRIVEMATE</string>
+    <string name="garage_your_cars">YOUR CARS</string>
+    <string name="car_power_hint">Engine power (HP)</string>
+    <string name="car_choose_photo">Choose photo from phone</string>
+    <string name="car_detail_header">VEHICLE SETUP</string>
+    <string name="car_detail_subheader">GARAGE / VEHICLE PROFILE</string>
+    <string name="car_removed">Vehicle removed</string>
+    <string name="car_power_drivetrain">%1$d HP / %2$s</string>
+
 </resources>

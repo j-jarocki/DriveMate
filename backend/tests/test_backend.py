@@ -102,7 +102,7 @@ class ProviderSelectionTests(unittest.TestCase):
         with patch.object(main, "LLM_AUTO_ORDER", "ollama,gemini"), \
              patch.object(main, "OLLAMA_MODEL", "qwen3:8b"), \
              patch.object(main, "GEMINI_MODEL", "gemini-test"), \
-             patch.object(main, "ask_ollama", side_effect=RuntimeError("offline")) as ollama, \
+             patch.object(main, "ask_ollama", side_effect=main.httpx.ConnectError("offline")) as ollama, \
              patch.object(main, "ask_gemini", return_value="Gemini answer") as gemini:
             answer, provider = asyncio.run(main.generate_answer("hello", "auto"))
         self.assertEqual((answer, provider), ("Gemini answer", "gemini"))

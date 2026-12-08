@@ -1,92 +1,102 @@
-# DriveMate Underground branch — test on Android phone
+# DriveMate Underground — instalacja i test na Samsung Galaxy A56
 
-This is a visual/vehicle-data test build. It uses the application ID
-`com.example.drivemate.undergroundtest`, so it installs next to the regular
-DriveMate app and keeps a separate Room database and preferences.
+Wersja testowa ma osobny identyfikator `com.example.drivemate.undergroundtest`. Nie nadpisuje zwykłej aplikacji `com.example.drivemate`, jej bazy Room ani ustawień.
 
-## 1. Prepare the development PC
+## 1. Pobranie aktualnego kodu
 
-Open PowerShell in the local repository folder (for example
-`C:\Projects\DriveMate`):
-
+Na komputerze deweloperskim (Windows), w PowerShell:
 ```powershell
+cd C:\Projects\DriveMate
 git status --short
 git fetch origin
 git switch feature/underground-garage-ui
 git pull --ff-only origin feature/underground-garage-ui
 ```
 
-If Git says the working tree has local changes, do not reset or clean it.
-Save/commit those changes or use a separate clone before switching branches.
+Jeżeli branch nie istnieje lokalnie:
+```powershell
+git switch -c feature/underground-garage-ui --track origin/feature/underground-garage-ui
+```
 
-## 2. Build and run tests
+Jeżeli `git status --short` pokazuje lokalne zmiany, zachowaj je przed przełączeniem. Nie wykonuj resetu ani clean.
 
-From the repository root:
+## 2. Build i testy
 
 ```powershell
 .\gradlew.bat testDebugUnitTest
 .\gradlew.bat assembleDebug
 ```
 
-If the phone is connected with USB debugging enabled:
+Oba polecenia muszą zakończyć się `BUILD SUCCESSFUL`. APK: `app\build\outputs\apk\debug\app-debug.apk`.
+
+## 3. Przygotowanie Galaxy A56
+
+1. Ustawienia → Telefon — informacje → Informacje o oprogramowaniu → naciśnij siedem razy Numer kompilacji.
+2. Ustawienia → Opcje programistyczne → włącz Debugowanie USB.
+3. Podłącz telefon przewodem USB i zaakceptuj komunikat autoryzacji debugowania (zaznacz „Zawsze zezwalaj”).
+
+## 4. Instalacja APK
 
 ```powershell
-adb devices
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb devices
+```
+
+Urządzenie `SM-A566B` powinno mieć status `device`. Przy `unauthorized` odblokuj telefon i zaakceptuj autoryzację.
+
+```powershell
+& $adb install -r .\app\build\outputs\apk\debug\app-debug.apk
+& $adb shell monkey -p com.example.drivemate.undergroundtest 1
+```
+
+Uruchomi się osobna ikona DriveMate — Underground. Oryginalna aplikacja pozostaje nietknięta.
+
+## 5. Sprawdzenie polskiego i angielskiego
+
+Aplikacja wybiera język na podstawie języka systemowego Androida; w tej wersji nie ma osobnego przełącznika.
+
+**Polski:** ustaw język systemu na polski, uruchom ponownie aplikację i sprawdź Dashboard, Garaż, dodawanie auta, szczegóły, komunikaty i wybór zdjęcia. Moc powinna być opisana jako KM.
+
+**English:** zmień język systemu na English, uruchom ponownie aplikację i sprawdź te same miejsca. Moc powinna być opisana jako HP.
+
+Skróty FWD/RWD/AWD/4WD pozostają takie same w obu językach.
+
+## 6. Scenariusz funkcjonalny garażu
+
+1. Dodaj samochód z nazwą, przebiegiem, mocą, napędem, przebiegiem wymiany oleju, interwałem olejowym, interwałem przeglądu i datą ostatniego przeglądu.
+2. Dodaj co najmniej trzy auta — każde powinno pojawić się na liście.
+3. Otwórz pierwsze auto, wybierz zdjęcie z telefonu i zapisz.
+4. Wróć do garażu i sprawdź, czy zdjęcie jest przypisane do właściwego auta.
+5. Dodaj inne zdjęcie do drugiego auta. Zdjęcia nie mogą się zamieniać między pojazdami.
+6. Otwórz szczegóły, usuń zdjęcie i zapisz. Karta powinna pokazać ikonę zastępczą.
+7. Zmień moc, napęd i przebieg, zapisz, zamknij szczegóły i otwórz je ponownie — dane muszą pozostać zapisane.
+8. Sprawdź aktualizację przebiegu wymiany oleju i daty przeglądu.
+9. Przytrzymaj kartę auta, aby je usunąć; sprawdź, czy znika z listy.
+10. Otwórz jazdę, historię tras, statystyki, asystenta AI, czat, clicker i ustawienia — nawigacja ma nadal działać.
+
+## 7. Testy instrumentacyjne
+
+Po podłączeniu i autoryzacji telefonu:
+```powershell
 .\gradlew.bat connectedDebugAndroidTest
 ```
 
-The instrumentation test checks the Room migration path and that legacy cars
-receive safe defaults for the new fields.
+Testy muszą zakończyć się sukcesem. Sprawdzają m.in. migrację bazy 3→6, zachowanie istniejącego samochodu i wartości domyślne nowych pól.
 
-## 3. Install on the phone
+## 8. Powrót do zwykłej aplikacji
 
+Otwórz oryginalną ikonę DriveMate — jej dane nie zostały zmienione. Aby usunąć wyłącznie wersję testową:
 ```powershell
-adb install -r .\app\build\outputs\apk\debug\app-debug.apk
-adb shell monkey -p com.example.drivemate.undergroundtest 1
+& $adb uninstall com.example.drivemate.undergroundtest
 ```
 
-Look for the separate **DriveMate** test icon. The original
-`com.example.drivemate` installation is not overwritten.
-
-## 4. What to test
-
-1. Open Garage and add a test vehicle.
-2. Enter power in HP and choose FWD, RWD, AWD, or 4WD.
-3. Confirm the Garage card shows power and drivetrain.
-4. Open the vehicle, choose a photo from the phone, save, return to Garage.
-5. Confirm the photo stays attached to that vehicle after leaving and reopening it.
-6. Add a second vehicle with a different photo and different specifications.
-7. Confirm each card shows its own photo and data.
-8. Edit mileage, power, drivetrain and inspection information; save and reopen.
-9. Confirm existing driving, trip history, statistics, AI and clicker entry points still open.
-10. Check the main menu and Garage contrast/readability on the phone.
-
-The first debug install starts with a separate, empty test database. It does not
-copy or migrate the regular app's personal car records.
-
-## 5. Return to the regular app / remove the test build
-
-Simply open the original DriveMate icon. Its app data has not been changed.
-
-To remove only the Underground test build:
-
-```powershell
-adb uninstall com.example.drivemate.undergroundtest
-```
-
-To return the local Git working copy to the previous development branch:
-
+Aby wrócić w repozytorium:
 ```powershell
 git switch feature/upgrading-agent-ai
 ```
 
-Do not use `git reset --hard`, `git clean`, force-push, or delete either branch.
-The Underground work remains safely on `feature/underground-garage-ui`.
+Nie używaj `git reset --hard`, `git clean`, force-push ani nie usuwaj branchy. Nie instaluj wersji testowej jako zamiennika zwykłej aplikacji.
 
-## Notes
+## Ważne ograniczenie
 
-- The selected car image is copied into the test app's private
-  `files/car_photos` directory. The Room database stores its local path.
-- New cars default to 0 HP and FWD when power/drivetrain are not set in legacy
-  records. Existing car records are preserved by Room migration 5→6.
-- Do not merge the draft pull request until the build and phone checks pass.
+Publikacja zmian w GitHub nie potwierdza, że APK się buduje ani że działa na urządzeniu. Build i testy trzeba wykonać na komputerze z Android SDK i podłączonym telefonem. Nie uznawaj testu za zaliczony, dopóki Gradle nie pokaże sukcesu i nie przejdziesz scenariuszy powyżej.

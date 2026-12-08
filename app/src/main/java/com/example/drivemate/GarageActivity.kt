@@ -55,11 +55,27 @@ class GarageActivity : AppCompatActivity() {
         }
         carListView.setOnItemLongClickListener { _, _, position, _ ->
             val car = cars[position]
-            lifecycleScope.launch(Dispatchers.IO) {
-                db.carDao().delete(car)
-                loadCars()
-            }
-            Toast.makeText(this, getString(R.string.car_removed), Toast.LENGTH_SHORT).show()
+            android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.confirm_delete_car_title)
+                .setMessage(R.string.confirm_delete_car_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    lifecycleScope.launch {
+                        val deleted = runCatching {
+                            withContext(Dispatchers.IO) {
+                                db.carDao().delete(car)
+                                car.photoPath?.let { File(it).delete() }
+                            }
+                        }.isSuccess
+                        if (deleted) {
+                            Toast.makeText(this@GarageActivity, getString(R.string.car_removed), Toast.LENGTH_SHORT).show()
+                            loadCars()
+                        } else {
+                            Toast.makeText(this@GarageActivity, getString(R.string.car_delete_failed), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                .show()
             true
         }
 

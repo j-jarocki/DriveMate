@@ -475,7 +475,23 @@ async def generate_answer(prompt: str, provider: Optional[str] = None) -> tuple[
     if selected not in {"auto", "gemini", "ollama"}:
         raise HTTPException(status_code=400, detail="Unknown provider. Use ollama, gemini or auto.")
     if selected == "gemini":
-        return await run_in_threadpool(ask_gemini, prompt), "gemini"
+        errors = []
+        gemini_models = [model for model in (GEMINI_MODEL, GEMINI_ALT_MODEL) if model]
+        for model in gemini_models:
+            try:
+                answer = await run_in_threadpool(lambda: ask_gemini(prompt, model))
+                return answer, "gemini"
+            except Exception as exc:
+                errors.append(type(exc).__name__)
+                if not _weather_fallback_allowed(exc):
+                    raise
+        if GEMINI_MODE_FALLBACK_TO_OLLAMA and OLLAMA_MODEL:
+            try:
+                return await run_in_threadpool(ask_ollama, prompt), "ollama"
+            except Exception as exc:
+                errors.append(type(exc).__name__)
+                raise
+        raise HTTPException(status_code=502, detail="Gemini provider failed: " + ", ".join(errors))
     if selected == "ollama":
         return await run_in_threadpool(ask_ollama, prompt), "ollama"
 

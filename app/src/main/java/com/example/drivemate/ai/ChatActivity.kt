@@ -1,6 +1,7 @@
 package com.example.drivemate.ai
 
 import android.os.Bundle
+import androidx.appcompat.app.AlertDialog
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -26,7 +27,7 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var provider: Spinner
     private val conversationId = "main"
-    private val chatHistory = JSONArray()
+    private var chatHistory = JSONArray()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +35,7 @@ class ChatActivity : AppCompatActivity() {
         transcript = findViewById(R.id.chatTranscript)
         question = findViewById(R.id.chatQuestion)
         send = findViewById(R.id.chatSend)
+        findViewById<Button>(R.id.chatClear).setOnClickListener { confirmClearConversation() }
         progress = findViewById(R.id.chatProgress)
         provider = findViewById(R.id.aiProvider)
 
@@ -70,6 +72,20 @@ class ChatActivity : AppCompatActivity() {
             }
         }
         send.setOnClickListener { sendMessage() }
+    }
+
+    private fun confirmClearConversation() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.chat_clear_title)
+            .setMessage(R.string.chat_clear_confirm)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.chat_clear) { _, _ ->
+                chatHistory = JSONArray()
+                val prefs = getSharedPreferences("ai_chat_history", MODE_PRIVATE)
+                prefs.edit().putString("messages", "[]").remove("last_provider").apply()
+                renderConversation()
+            }
+            .show()
     }
 
     private fun renderConversation() {

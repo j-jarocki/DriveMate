@@ -76,7 +76,7 @@ The response retains `answer`, `provider`, `tools_used` and `conversation_id`. O
 
 ### `POST /ask`
 
-Weather Advisor endpoint used by the Android weather feature. It accepts latitude, longitude, question, language and forecast hours. The Android weather screen exposes the same Auto/Ollama/Gemini provider preference as chat. The X-AI-Provider header can override the server default per request. Auto uses LLM_AUTO_ORDER (default gemini,ollama) so a backend running on the campus HP does not wait for a desktop Ollama host. Forced providers never silently switch to another provider.
+Weather Advisor endpoint used by the Android weather feature. It accepts latitude, longitude, question, language and forecast hours. The Android weather screen exposes the same Auto/Ollama/Gemini provider preference as chat. The X-AI-Provider header can override the server default per request. Auto uses LLM_AUTO_ORDER (default gemini,ollama) so a backend running on the campus HP does not wait for a desktop Ollama host. Forced Ollama stays on Ollama. Forced Gemini may use its alternate model and, when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`, fall back to Ollama only after a transient provider failure.
 
 The weather endpoint applies the shared input normalization and prompt-injection checks before forecast retrieval or model invocation. Auto advances only for transient transport/service failures or a provider missing its local configuration; authentication and invalid-request failures are not treated as transient.
 

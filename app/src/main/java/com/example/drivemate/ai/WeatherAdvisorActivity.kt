@@ -106,7 +106,7 @@ class WeatherAdvisorActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val text = try {
                 val selectedProvider = listOf("auto", "ollama", "gemini").getOrElse(provider.selectedItemPosition) { "auto" }
-                val a = withContext(Dispatchers.IO) { AiApi.ask(lat, lon, questionEdit.text.toString().trim(), language = currentAppLanguage(), provider = selectedProvider) }
+                val a = withContext(Dispatchers.IO) { AiApi.ask(lat, lon, questionEdit.text.toString().trim(), language = currentAppLanguage(), provider = selectedProvider, baseUrl = AiConfig.getBaseUrl(this@WeatherAdvisorActivity)) }
                 format(a)
             } catch (e: Exception) {
                 getString(R.string.ai_network_error)

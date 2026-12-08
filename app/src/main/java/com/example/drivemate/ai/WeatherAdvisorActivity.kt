@@ -117,6 +117,13 @@ class WeatherAdvisorActivity : AppCompatActivity() {
     }
 
     private fun format(a: AiAnswer): String = buildString {
+        val providerName = when (a.source.lowercase()) {
+            "ollama" -> "Ollama"
+            "gemini" -> "Gemini"
+            else -> a.source
+        }
+        append(getString(R.string.ai_provider_used, providerName))
+        append("\n\n")
         append(a.answer)
         if (a.warnings.isNotEmpty()) {
             append("\n\n")

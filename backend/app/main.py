@@ -477,7 +477,7 @@ def ask_ollama(prompt: str) -> str:
     if not answer:
         raise RuntimeError("Ollama zwróciła pustą odpowiedź")
 
-    return answer.strip()
+    return validate_assistant_output(answer)
 
 
 def _weather_fallback_allowed(exc: Exception) -> bool:

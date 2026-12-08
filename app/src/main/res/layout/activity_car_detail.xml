@@ -5,23 +5,23 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="18dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="VEHICLE SETUP" android:textColor="@color/underground_text"
+            android:text="@string/car_detail_header" android:textColor="@color/underground_text"
             android:textSize="24sp" android:textStyle="bold" android:letterSpacing="0.1"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="GARAGE / VEHICLE PROFILE" android:textColor="@color/underground_blue_bright"
+            android:text="@string/car_detail_subheader" android:textColor="@color/underground_blue_bright"
             android:textSize="10sp" android:letterSpacing="0.15" android:paddingBottom="14dp"/>
         <ImageView android:id="@+id/carPhotoPreview" android:layout_width="match_parent"
             android:layout_height="180dp" android:scaleType="centerCrop"
             android:background="@color/underground_panel" android:src="@android:drawable/ic_menu_camera"/>
         <Button android:id="@+id/chooseCarPhotoBtn" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:text="Choose photo from phone"
+            android:layout_height="wrap_content" android:text="@string/car_choose_photo"
             android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text"/>
         <EditText android:id="@+id/carNameEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:hint="@string/car_name_hint" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
         <EditText android:id="@+id/carMileageEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:hint="@string/mileage_hint" android:inputType="numberDecimal" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
         <EditText android:id="@+id/powerHpEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="Engine power (HP)" android:inputType="number" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+            android:hint="@string/car_power_hint" android:inputType="number" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
         <Spinner android:id="@+id/drivetrainEditSpinner" android:layout_width="match_parent" android:layout_height="48dp"/>
         <EditText android:id="@+id/oilChangeMileageEdit" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:hint="@string/oil_mileage_hint" android:inputType="numberDecimal" android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>

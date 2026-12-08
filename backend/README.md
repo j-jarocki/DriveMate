@@ -44,6 +44,10 @@ cp .env.example .env
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
+## Android backend selection
+
+Open the chatbot screen, tap **Backend address**, and enter the server base URL with port 8000, for example `http://192.168.1.73:8000` for the ASUS or `http://<HP-LAN-IP>:8000` for the temporary HP backend. This setting is stored locally in Android preferences and applies to both the chatbot and Weather Advisor. Use the HP's current LAN/hotspot address when the phone and HP share that network.
+
 ## API
 
 ### `GET /health`

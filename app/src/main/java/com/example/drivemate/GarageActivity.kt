@@ -1,7 +1,15 @@
 package com.example.drivemate
+
 import android.app.DatePickerDialog
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -9,121 +17,143 @@ import com.example.drivemate.data.CarDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.*
 
 class GarageActivity : AppCompatActivity() {
-
     private lateinit var db: CarDatabase
     private lateinit var carListView: ListView
     private val cars = mutableListOf<Car>()
-    private lateinit var adapter: ArrayAdapter<String>
-
+    private lateinit var adapter: CarAdapter
     private var selectedInspectionDate: Long? = null
+    private val blue = Color.rgb(54, 181, 242)
+    private val light = Color.rgb(232, 237, 242)
+    private val muted = Color.rgb(154, 167, 179)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_garage)
-
         db = CarDatabase.getDatabase(this)
         NotificationHelper.createNotificationChannel(this)
 
-        val carNameEdit = findViewById<EditText>(R.id.carName)
-        val carMileageEdit = findViewById<EditText>(R.id.carMileage)
-        val oilChangeMileageEdit = findViewById<EditText>(R.id.oilChangeMileage)
-        val oilIntervalEdit = findViewById<EditText>(R.id.oilIntervalKm)
-        val inspectionIntervalEdit = findViewById<EditText>(R.id.inspectionIntervalMonths)
-        val lastInspectionBtn = findViewById<Button>(R.id.lastInspectionBtn)
+        val name = findViewById<EditText>(R.id.carName)
+        val mileage = findViewById<EditText>(R.id.carMileage)
+        val power = findViewById<EditText>(R.id.powerHp)
+        val drivetrain = findViewById<Spinner>(R.id.drivetrainSpinner)
+        val oilMileage = findViewById<EditText>(R.id.oilChangeMileage)
+        val oilInterval = findViewById<EditText>(R.id.oilIntervalKm)
+        val inspectionInterval = findViewById<EditText>(R.id.inspectionIntervalMonths)
+        val inspectionButton = findViewById<Button>(R.id.lastInspectionBtn)
         carListView = findViewById(R.id.carListView)
-        val addButton = findViewById<Button>(R.id.addCarButton)
 
-        lastInspectionBtn.setOnClickListener {
-            val cal = Calendar.getInstance()
-            val dpd = DatePickerDialog(this, { _, year, month, dayOfMonth ->
-                cal.set(year, month, dayOfMonth, 0, 0, 0)
-                cal.set(Calendar.MILLISECOND, 0)
-                selectedInspectionDate = cal.timeInMillis
-                val dateStr = String.format("%02d-%02d-%04d", dayOfMonth, month+1, year)
-                lastInspectionBtn.text = getString(R.string.last_inspection_date, dateStr)
-            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
-            dpd.show()
-        }
-
-        adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, mutableListOf())
+        val driveTypes = listOf("FWD", "RWD", "AWD", "4WD")
+        drivetrain.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, driveTypes)
+        adapter = CarAdapter()
         carListView.adapter = adapter
-
-        addButton.setOnClickListener {
-            val name = carNameEdit.text.toString()
-            val mileage = carMileageEdit.text.toString().toDoubleOrNull()
-            val oilChange = oilChangeMileageEdit.text.toString().toDoubleOrNull()
-            val oilInterval = oilIntervalEdit.text.toString().toIntOrNull()
-            val inspectionInterval = inspectionIntervalEdit.text.toString().toIntOrNull()
-            val inspectionDate = selectedInspectionDate
-
-            if (name.isBlank() || mileage == null || oilChange == null || oilInterval == null || inspectionInterval == null || inspectionDate == null) {
-                Toast.makeText(this, getString(R.string.fill_all_fields), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val car = Car(
-                name = name,
-                mileage = mileage,
-                oilChangeMileage = oilChange,
-                oilIntervalKm = oilInterval,
-                lastInspectionDate = inspectionDate,
-                inspectionIntervalMonths = inspectionInterval
-            )
-
-            lifecycleScope.launch(Dispatchers.IO) {
-                db.carDao().insert(car)
-                loadCars()
-            }
-
-            carNameEdit.text.clear()
-            carMileageEdit.text.clear()
-            oilChangeMileageEdit.text.clear()
-            oilIntervalEdit.text.clear()
-            inspectionIntervalEdit.text.clear()
-            lastInspectionBtn.text = getString(R.string.choose_inspection_date)
-            selectedInspectionDate = null
-        }
-
         carListView.setOnItemClickListener { _, _, position, _ ->
-            val car = cars[position]
-            val intent = Intent(this, CarDetailActivity::class.java)
-            intent.putExtra("car_id", car.id)
-            startActivity(intent)
+            startActivity(Intent(this, CarDetailActivity::class.java).putExtra("car_id", cars[position].id))
         }
-
         carListView.setOnItemLongClickListener { _, _, position, _ ->
             val car = cars[position]
             lifecycleScope.launch(Dispatchers.IO) {
                 db.carDao().delete(car)
                 loadCars()
             }
+            Toast.makeText(this, "Vehicle removed", Toast.LENGTH_SHORT).show()
             true
         }
 
+        inspectionButton.setOnClickListener {
+            val cal = Calendar.getInstance()
+            DatePickerDialog(this, { _, year, month, day ->
+                cal.set(year, month, day, 0, 0, 0)
+                cal.set(Calendar.MILLISECOND, 0)
+                selectedInspectionDate = cal.timeInMillis
+                inspectionButton.text = String.format(Locale.getDefault(), "%02d-%02d-%04d", day, month + 1, year)
+            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+        }
+
+        findViewById<Button>(R.id.addCarButton).setOnClickListener {
+            val carName = name.text.toString().trim()
+            val km = mileage.text.toString().toDoubleOrNull()
+            val hp = power.text.toString().toIntOrNull() ?: 0
+            val oilKm = oilMileage.text.toString().toDoubleOrNull()
+            val oilEvery = oilInterval.text.toString().toIntOrNull()
+            val inspectionEvery = inspectionInterval.text.toString().toIntOrNull()
+            val inspectedAt = selectedInspectionDate
+            if (carName.isBlank() || km == null || oilKm == null || oilEvery == null ||
+                inspectionEvery == null || inspectedAt == null || hp < 0) {
+                Toast.makeText(this, getString(R.string.fill_all_fields), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val car = Car(name = carName, mileage = km, lastInspectionDate = inspectedAt,
+                inspectionIntervalMonths = inspectionEvery, oilChangeMileage = oilKm,
+                oilIntervalKm = oilEvery, powerHp = hp, drivetrain = driveTypes[drivetrain.selectedItemPosition])
+            lifecycleScope.launch(Dispatchers.IO) {
+                db.carDao().insert(car)
+                loadCars()
+            }
+            name.text.clear(); mileage.text.clear(); power.text.clear(); oilMileage.text.clear()
+            oilInterval.text.clear(); inspectionInterval.text.clear()
+            inspectionButton.text = getString(R.string.choose_inspection_date)
+            selectedInspectionDate = null
+        }
         loadCars()
     }
 
-    override fun onResume() {
-        super.onResume()
-        loadCars()
-    }
+    override fun onResume() { super.onResume(); if (::db.isInitialized) loadCars() }
 
     private fun loadCars() {
         lifecycleScope.launch {
             val list = withContext(Dispatchers.IO) { db.carDao().getAllCars() }
-            cars.clear()
-            cars.addAll(list)
-            val displayList = cars.map { car ->
-                val sdf = java.text.SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
-                val dateStr = sdf.format(Date(car.lastInspectionDate))
-                getString(R.string.car_list_item, car.name, dateStr)
-            }
-            adapter.clear()
-            adapter.addAll(displayList)
-            adapter.notifyDataSetChanged()
+            cars.clear(); cars.addAll(list); adapter.notifyDataSetChanged()
         }
     }
+
+    private inner class CarAdapter : BaseAdapter() {
+        override fun getCount() = cars.size
+        override fun getItem(position: Int) = cars[position]
+        override fun getItemId(position: Int) = cars[position].id.toLong()
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val car = getItem(position)
+            val root = LinearLayout(this@GarageActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(12.dp(), 12.dp(), 12.dp(), 12.dp())
+                background = GradientDrawable().apply {
+                    setColor(Color.rgb(26, 32, 40)); cornerRadius = 8.dp().toFloat()
+                    setStroke(1.dp(), Color.rgb(52, 65, 77))
+                }
+            }
+            val photo = ImageView(this@GarageActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(112.dp(), 82.dp())
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setBackgroundColor(Color.rgb(32, 40, 50))
+                val file = car.photoPath?.let(::File)
+                if (file != null && file.exists()) setImageBitmap(BitmapFactory.decodeFile(file.absolutePath))
+                else setImageResource(android.R.drawable.ic_menu_camera)
+            }
+            root.addView(photo)
+            val info = LinearLayout(this@GarageActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(12.dp(), 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            info.addView(TextView(this@GarageActivity).apply {
+                text = car.name.uppercase(Locale.getDefault()); setTextColor(light)
+                textSize = 16f; typeface = Typeface.DEFAULT_BOLD; letterSpacing = 0.04f
+            })
+            info.addView(TextView(this@GarageActivity).apply {
+                text = if (car.powerHp > 0) "${car.powerHp} HP  /  ${car.drivetrain}" else car.drivetrain
+                setTextColor(blue); textSize = 12f; setPadding(0, 5.dp(), 0, 2.dp())
+            })
+            info.addView(TextView(this@GarageActivity).apply {
+                text = String.format(Locale.getDefault(), "%.0f km", car.mileage)
+                setTextColor(muted); textSize = 12f
+            })
+            root.addView(info)
+            return root
+        }
+    }
+    private fun Int.dp(): Int = (this * resources.displayMetrics.density).toInt()
 }

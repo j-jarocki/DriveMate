@@ -97,4 +97,7 @@
     <string name="dashboard_quick_access">SZYBKI DOSTĘP</string>
     <string name="car_remove_photo">Usuń zdjęcie</string>
     <string name="photo_load_failed">Nie udało się wczytać wybranego zdjęcia</string>
+    <string name="confirm_delete_car_title">Usunąć samochód?</string>
+    <string name="confirm_delete_car_message">Samochód i zapisane zdjęcie zostaną usunięte z aplikacji.</string>
+    <string name="car_delete_failed">Nie udało się usunąć samochodu</string>
 </resources>

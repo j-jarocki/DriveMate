@@ -109,6 +109,30 @@ class ProviderSelectionTests(unittest.TestCase):
         ollama.assert_called_once()
         gemini.assert_called_once()
 
+    def test_forced_gemini_uses_configured_transient_fallback_policy(self):
+        with patch.object(main, "GEMINI_MODEL", "gemini-test"), \
+             patch.object(main, "GEMINI_ALT_MODEL", ""), \
+             patch.object(main, "GEMINI_MODE_FALLBACK_TO_OLLAMA", True), \
+             patch.object(main, "OLLAMA_MODEL", "qwen3:8b"), \
+             patch.object(main, "ask_gemini", side_effect=main.httpx.ConnectError("offline")), \
+             patch.object(main, "ask_ollama", return_value="Ollama fallback") as ollama:
+            answer, provider = asyncio.run(main.generate_answer("hello", "gemini"))
+        self.assertEqual((answer, provider), ("Ollama fallback", "ollama"))
+        ollama.assert_called_once()
+
+    def test_forced_gemini_does_not_fallback_on_authentication_error(self):
+        response = main.httpx.Response(401, request=main.httpx.Request("POST", "https://example.test"))
+        error = main.httpx.HTTPStatusError("unauthorized", request=response.request, response=response)
+        with patch.object(main, "GEMINI_MODEL", "gemini-test"), \
+             patch.object(main, "GEMINI_ALT_MODEL", ""), \
+             patch.object(main, "GEMINI_MODE_FALLBACK_TO_OLLAMA", True), \
+             patch.object(main, "OLLAMA_MODEL", "qwen3:8b"), \
+             patch.object(main, "ask_gemini", side_effect=error), \
+             patch.object(main, "ask_ollama") as ollama:
+            with self.assertRaises(main.httpx.HTTPStatusError):
+                asyncio.run(main.generate_answer("hello", "gemini"))
+        ollama.assert_not_called()
+
     def test_forced_provider_does_not_fall_back(self):
         with patch.object(main, "ask_ollama", side_effect=RuntimeError("offline")) as ollama, \
              patch.object(main, "ask_gemini", return_value="must not be called") as gemini:

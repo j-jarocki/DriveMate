@@ -53,7 +53,7 @@ object AiApi {
             .put("hours", hours)
             .put("language", if (language.lowercase().startsWith("en")) "en" else "pl")
             .toString()
-        val conn = (NaN.openConnection() as HttpURLConnection).apply {
+        val conn = (URL(baseUrl.trimEnd('/') + "/ask").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10000
             readTimeout = 180000
@@ -104,7 +104,7 @@ object AiChatApi {
             .put("conversation_id", conversationId)
             .put("app_data", appData)
             .put("history", history)
-        val conn = (NaN.openConnection() as HttpURLConnection).apply {
+        val conn = (URL(baseUrl.trimEnd('/') + "/chat").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10000
             readTimeout = 240000

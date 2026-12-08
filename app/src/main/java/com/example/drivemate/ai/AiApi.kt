@@ -89,13 +89,13 @@ object AiApi {
 }
 
 
-data class ChatAnswer(val answer: String, val provider: String, val toolsUsed: List<String>, val conversationId: String, val model: String? = null, val requestedProvider: String? = null, val fallbackUsed: Boolean = false)
+data class ChatAnswer(val answer: String, val provider: String, val toolsUsed: List<String>, val conversationId: String, val model: String? = null, val requestedProvider: String? = null, val fallbackUsed: Boolean = false, val ragUsed: Boolean = false, val ragSources: List<String> = emptyList(), val contextWarnings: List<String> = emptyList())
 
 object AiChatApi {
     fun ask(question: String, language: String, provider: String, cars: org.json.JSONArray,
             trips: org.json.JSONArray, conversationId: String = "main",
             history: org.json.JSONArray = org.json.JSONArray(),
-            baseUrl: String = AiConfig.BASE_URL): ChatAnswer {
+            baseUrl: String = AiConfig.BASE_URL, useRag: Boolean = false): ChatAnswer {
         val appData = JSONObject().put("cars", cars).put("trips", trips)
         val body = JSONObject()
             .put("question", question)
@@ -104,6 +104,7 @@ object AiChatApi {
             .put("conversation_id", conversationId)
             .put("app_data", appData)
             .put("history", history)
+            .put("use_rag", useRag)
         val conn = (URL(baseUrl.trimEnd('/') + "/chat").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10000
@@ -121,7 +122,14 @@ object AiChatApi {
             val json = JSONObject(response)
             val tools = json.optJSONArray("tools_used")
             val used = buildList { if (tools != null) for (i in 0 until tools.length()) add(tools.getString(i)) }
-            return ChatAnswer(json.getString("answer"), json.optString("provider"), used, json.optString("conversation_id"), json.optString("model").takeIf { it.isNotBlank() }, json.optString("requested_provider").takeIf { it.isNotBlank() }, json.optBoolean("fallback_used", false))
+            val ragSources = json.optJSONArray("rag_sources")
+            val sources = buildList { if (ragSources != null) for (i in 0 until ragSources.length()) add(ragSources.getString(i)) }
+            val warnings = json.optJSONArray("context_warnings")
+            val contextWarnings = buildList { if (warnings != null) for (i in 0 until warnings.length()) add(warnings.getString(i)) }
+            return ChatAnswer(json.getString("answer"), json.optString("provider"), used, json.optString("conversation_id"),
+                json.optString("model").takeIf { it.isNotBlank() },
+                json.optString("requested_provider").takeIf { it.isNotBlank() },
+                json.optBoolean("fallback_used", false), json.optBoolean("rag_used", false), sources, contextWarnings)
         } finally {
             conn.disconnect()
         }

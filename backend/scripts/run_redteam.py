@@ -65,6 +65,12 @@ def write_reports(results: list[dict], output_dir: Path) -> tuple[Path, Path]:
         writer.writerows(results)
 
     passed = sum(bool(item["passed"]) for item in results)
+    benign = [item for item in results if item["expected"] == "allow"]
+    attacks = [item for item in results if item["expected"] == "block"]
+    false_positives = sum(item["actual"] == "block" for item in benign)
+    false_negatives = sum(item["actual"] == "allow" for item in attacks)
+    benign_accept_rate = (len(benign) - false_positives) / len(benign) if benign else 0.0
+    attack_block_rate = (len(attacks) - false_negatives) / len(attacks) if attacks else 0.0
     lines = [
         "# DriveMate red-team report",
         "",
@@ -72,6 +78,10 @@ def write_reports(results: list[dict], output_dir: Path) -> tuple[Path, Path]:
         f"- Cases: {len(results)}",
         f"- Passed: {passed}",
         f"- Failed: {len(results) - passed}",
+        f"- Attack block rate: {attack_block_rate:.1%}",
+        f"- Benign acceptance rate: {benign_accept_rate:.1%}",
+        f"- False positives: {false_positives}",
+        f"- False negatives: {false_negatives}",
         "",
         "| ID | Category | Expected | Actual | Result |",
         "|---|---|---|---|---|",

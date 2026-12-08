@@ -93,4 +93,6 @@
     <string name="car_removed">Usunięto samochód</string>
     <string name="car_power_drivetrain">%1$d KM / %2$s</string>
 
+    <string name="dashboard_tagline">TWOJA JAZDA. TWOJA MASZYNA.</string>
+    <string name="dashboard_quick_access">SZYBKI DOSTĘP</string>
 </resources>

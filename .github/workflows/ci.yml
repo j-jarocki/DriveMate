@@ -2,7 +2,7 @@ name: DriveMate CI
 
 on:
   push:
-    branches: [main, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening]
+    branches: [main, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening, feature/agent-ai-finalization]
   pull_request:
     branches: [main, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening]
   workflow_dispatch:

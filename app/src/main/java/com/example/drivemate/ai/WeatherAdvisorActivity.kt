@@ -46,9 +46,11 @@ class WeatherAdvisorActivity : AppCompatActivity() {
         provider = findViewById(R.id.weatherAiProvider)
         provider.adapter = ArrayAdapter(
             this,
-            android.R.layout.simple_spinner_dropdown_item,
+            R.layout.spinner_item,
             resources.getStringArray(R.array.chat_provider_options).toList()
-        )
+        ).apply {
+            setDropDownViewResource(R.layout.spinner_dropdown_item)
+        }
         val prefs = getSharedPreferences("ai_settings", MODE_PRIVATE)
         provider.setSelection(when (prefs.getString("provider", "auto")) {
             "ollama" -> 1

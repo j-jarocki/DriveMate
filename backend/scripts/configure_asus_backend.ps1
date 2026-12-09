@@ -11,8 +11,15 @@ Set-Location $BackendDir
 
 $EnvPath = Join-Path $BackendDir ".env"
 if (-not (Test-Path $EnvPath)) {
-    if (Test-Path $ExistingEnvPath) {
-        Copy-Item $ExistingEnvPath $EnvPath
+    $Candidates = @(
+        $ExistingEnvPath,
+        "C:\Projects\DriveMate-ASUS-upgrade\backend\.env",
+        "C:\Projects\DriveMate\backend\.env"
+    ) | Select-Object -Unique
+    $SourceEnv = $Candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($SourceEnv) {
+        Copy-Item $SourceEnv $EnvPath
+        Write-Host "Preserved existing backend configuration from $SourceEnv"
     } else {
         Copy-Item ".env.example" $EnvPath
         Write-Warning "Existing .env was not found. Add GEMINI_API_KEY to $EnvPath if you use Gemini."
@@ -43,6 +50,10 @@ py -3.12 -m venv .venv
 if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed." }
 & ".\.venv\Scripts\python.exe" -m pip install -r requirements.txt
 if ($LASTEXITCODE -ne 0) { throw "Backend dependency installation failed." }
+
+$RuleName = "DriveMate FastAPI 8000 from Samsung A56 Tailscale"
+Get-NetFirewallRule -DisplayName $RuleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+New-NetFirewallRule -DisplayName $RuleName -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8000 -RemoteAddress "100.66.35.23" -Profile Any | Out-Null
 
 Write-Host "ASUS backend configured."
 Write-Host "Backend URL for Samsung A56: http://100.99.64.40:8000"

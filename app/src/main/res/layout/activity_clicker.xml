@@ -4,7 +4,8 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="16dp"
-    android:gravity="center_horizontal">
+    android:gravity="center_horizontal"
+    android:background="@color/underground_bg">
 
     <TextView
         android:id="@+id/moneyText"
@@ -47,6 +48,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/tuning_header"
+                android:textColor="@color/underground_blue_bright"
                 android:textStyle="bold"
                 android:textSize="16sp"
                 android:layout_marginBottom="8dp"/>
@@ -78,14 +80,14 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="2dp"
-                android:background="#CCCCCC"
+                android:background="@color/underground_line"
                 android:layout_marginBottom="16dp"/>
 
             <Button
                 android:id="@+id/nextCarButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:backgroundTint="#4CAF50"
+                android:backgroundTint="@color/underground_blue"
                 android:textColor="@android:color/white"
                 android:layout_marginBottom="10dp" />
 

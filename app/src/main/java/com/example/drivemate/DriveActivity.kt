@@ -154,10 +154,10 @@ class DriveActivity : AppCompatActivity() {
 
             val adapter = ArrayAdapter(
                 this@DriveActivity,
-                android.R.layout.simple_spinner_item,
+                R.layout.spinner_item,
                 carsList.map { it.name }
             )
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            adapter.setDropDownViewResource(R.layout.spinner_dropdown_item)
             carSpinner.adapter = adapter
 
             if (DriveSession.selectedCarId != -1) {

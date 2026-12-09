@@ -32,7 +32,7 @@ class CarDetailActivity : AppCompatActivity() {
     private var selectedPhotoPath: String? = null
     private var newlyCreatedPhotoPath: String? = null
     private var photoSaved = false
-    private val driveTypes = listOf("FWD", "RWD", "AWD", "4WD")
+    private val driveTypes = listOf("FWD", "RWD", "AWD")
 
     private val photoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null && ::car.isInitialized) {
@@ -116,7 +116,10 @@ class CarDetailActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val loaded = withContext(Dispatchers.IO) { db.carDao().getCarById(carId) }
             if (loaded == null) { finish(); return@launch }
-            car = loaded
+            car = if (loaded.drivetrain == "4WD") loaded.copy(drivetrain = "AWD") else loaded
+            if (car.drivetrain != loaded.drivetrain) {
+                withContext(Dispatchers.IO) { db.carDao().update(car) }
+            }
             nameEdit.setText(car.name)
             mileageEdit.setText(car.mileage.toString())
             powerEdit.setText(if (car.powerHp == 0) "" else car.powerHp.toString())

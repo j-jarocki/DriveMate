@@ -19,11 +19,6 @@ android {
     }
 
     buildTypes {
-        debug {
-            // Keep the visual test build separate from the user's regular installation and Room database.
-            applicationIdSuffix = ".undergroundtest"
-            versionNameSuffix = "-underground"
-        }
         release {
             isMinifyEnabled = false
         }

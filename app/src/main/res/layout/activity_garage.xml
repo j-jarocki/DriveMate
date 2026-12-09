@@ -1,59 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp">
-
-    <EditText android:id="@+id/carName"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/car_name_hint"
-        android:inputType="textPersonName" />
-
-    <EditText android:id="@+id/carMileage"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/mileage_hint"
-        android:inputType="numberDecimal"
-        android:layout_marginTop="8dp" />
-
-    <EditText android:id="@+id/oilChangeMileage"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/oil_mileage_hint"
-        android:inputType="numberDecimal"
-        android:layout_marginTop="8dp" />
-
-    <EditText android:id="@+id/oilIntervalKm"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/oil_interval_hint"
-        android:inputType="number"
-        android:layout_marginTop="8dp" />
-
-    <EditText android:id="@+id/inspectionIntervalMonths"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/inspection_interval_hint"
-        android:inputType="number"
-        android:layout_marginTop="8dp" />
-
-    <Button android:id="@+id/lastInspectionBtn"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/choose_inspection_date"
-        android:layout_marginTop="8dp" />
-
-    <Button android:id="@+id/addCarButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/add_car"
-        android:layout_marginTop="16dp" />
-
-    <ListView android:id="@+id/carListView"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="16dp" />
-</LinearLayout>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/underground_bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="18dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/garage_header" android:textColor="@color/underground_text"
+            android:textStyle="bold" android:textSize="25sp" android:letterSpacing="0.12"
+            android:paddingBottom="4dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/garage_subheader" android:textColor="@color/underground_blue_bright"
+            android:textSize="10sp" android:letterSpacing="0.16" android:paddingBottom="18dp"/>
+        <EditText android:id="@+id/carName" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/car_name_hint" android:textColor="@color/underground_text"
+            android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"
+            android:inputType="textPersonName"/>
+        <EditText android:id="@+id/carMileage" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/mileage_hint" android:inputType="numberDecimal"
+            android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <EditText android:id="@+id/powerHp" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/car_power_hint" android:inputType="number"
+            android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <Spinner android:id="@+id/drivetrainSpinner" android:layout_width="match_parent" android:layout_height="48dp"
+            android:backgroundTint="@color/underground_blue"/>
+        <EditText android:id="@+id/oilChangeMileage" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/oil_mileage_hint" android:inputType="numberDecimal"
+            android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <EditText android:id="@+id/oilIntervalKm" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/oil_interval_hint" android:inputType="number"
+            android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <EditText android:id="@+id/inspectionIntervalMonths" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/inspection_interval_hint" android:inputType="number"
+            android:textColor="@color/underground_text" android:textColorHint="@color/underground_muted" android:backgroundTint="@color/underground_blue"/>
+        <Button android:id="@+id/lastInspectionBtn" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/choose_inspection_date" android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text"/>
+        <Button android:id="@+id/addCarButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/add_car" android:backgroundTint="@color/underground_blue" android:textColor="@android:color/white"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/garage_your_cars"
+            android:textColor="@color/underground_blue_bright" android:textStyle="bold" android:letterSpacing="0.12"
+            android:paddingTop="22dp" android:paddingBottom="10dp"/>
+        <ListView android:id="@+id/carListView" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:divider="@android:color/transparent" android:dividerHeight="10dp" android:background="@android:color/transparent"
+            android:scrollbars="none" android:nestedScrollingEnabled="false"/>
+    </LinearLayout>
+</ScrollView>

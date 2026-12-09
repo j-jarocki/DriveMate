@@ -80,4 +80,23 @@
     <string name="style_rank_c">Moderate (C)</string>
     <string name="style_rank_d">Aggressive (D)</string>
     <string name="style_rank_f">Dangerous (F)</string>
+
+    <!-- Underground garage UI -->
+    <string name="garage_header">MY GARAGE</string>
+    <string name="garage_subheader">VEHICLE COLLECTION / DRIVEMATE</string>
+    <string name="garage_your_cars">YOUR CARS</string>
+    <string name="car_power_hint">Engine power (HP)</string>
+    <string name="car_choose_photo">Choose photo from phone</string>
+    <string name="car_detail_header">VEHICLE SETUP</string>
+    <string name="car_detail_subheader">GARAGE / VEHICLE PROFILE</string>
+    <string name="car_removed">Vehicle removed</string>
+    <string name="car_power_drivetrain">%1$d HP / %2$s</string>
+
+    <string name="dashboard_tagline">YOUR DRIVE. YOUR MACHINE.</string>
+    <string name="dashboard_quick_access">QUICK ACCESS</string>
+    <string name="car_remove_photo">Remove photo</string>
+    <string name="photo_load_failed">Could not load the selected photo</string>
+    <string name="confirm_delete_car_title">Remove vehicle?</string>
+    <string name="confirm_delete_car_message">This will remove the vehicle and its saved photo from this app.</string>
+    <string name="car_delete_failed">Could not remove the vehicle</string>
 </resources>

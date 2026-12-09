@@ -1,11 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.DriveMate" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/underground_blue</item>
+        <item name="colorPrimaryDark">@color/underground_bg</item>
         <item name="colorAccent">@color/underground_blue_bright</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/underground_blue_bright</item>
+        <item name="android:colorBackground">@color/underground_bg</item>
+        <item name="android:windowBackground">@color/underground_bg</item>
         <item name="android:statusBarColor">@color/underground_bg</item>
         <item name="android:navigationBarColor">@color/underground_bg</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@color/underground_bg</item>
+        <item name="android:textColorPrimary">@color/underground_text</item>
+        <item name="android:textColorSecondary">@color/underground_muted</item>
+        <item name="android:editTextColor">@color/underground_text</item>
+        <item name="android:textColorHint">@color/underground_muted</item>
+        <item name="android:spinnerStyle">@style/Widget.DriveMate.Spinner</item>
+        <item name="android:buttonStyle">@style/Widget.DriveMate.Button</item>
+        <item name="android:editTextStyle">@style/Widget.DriveMate.EditText</item>
+    </style>
+
+    <style name="Widget.DriveMate.Spinner" parent="Widget.AppCompat.Spinner">
+        <item name="android:backgroundTint">@color/underground_blue</item>
+        <item name="android:popupBackground">@color/underground_panel</item>
+    </style>
+
+    <style name="Widget.DriveMate.Button" parent="Widget.AppCompat.Button">
+        <item name="android:backgroundTint">@color/underground_panel_alt</item>
+        <item name="android:textColor">@color/underground_text</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="Widget.DriveMate.EditText" parent="Widget.AppCompat.EditText">
+        <item name="android:textColor">@color/underground_text</item>
+        <item name="android:textColorHint">@color/underground_muted</item>
+        <item name="android:backgroundTint">@color/underground_blue</item>
     </style>
 </resources>

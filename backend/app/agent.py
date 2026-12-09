@@ -14,7 +14,6 @@ import unicodedata
 from pathlib import Path
 
 from .process_utils import run_process_with_timeout
-from .rag import RAGUnavailable, retrieve_knowledge
 
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -776,9 +775,7 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                     response.raise_for_status()
                     rag_result = response.json()
             else:
-                # Backward-compatible local mode; configure RAG_SERVICE_URL on ASUS
-                # to ensure all embedding and retrieval work runs on the AI desktop.
-                rag_result = await asyncio.to_thread(retrieve_knowledge, question, rag_k)
+                raise RuntimeError("Remote RAG service is not configured on the ASUS backend.")
             rag_context = rag_result.get("context", "")
             rag_sources = rag_result.get("sources", [])
             if rag_context:

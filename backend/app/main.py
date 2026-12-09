@@ -36,6 +36,10 @@ OLLAMA_BASE_URL = os.getenv(
 ).rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "").strip()
 
+# Remote RAG service runs on the AI desktop, not on this lightweight ASUS API host.
+RAG_SERVICE_URL = os.getenv("RAG_SERVICE_URL", "").strip().rstrip("/")
+RAG_API_KEY = os.getenv("RAG_API_KEY", "").strip()
+
 DRIVEMATE_API_KEY = os.getenv("DRIVEMATE_API_KEY", "").strip()
 
 app = FastAPI(
@@ -673,7 +677,18 @@ async def rag_search(
     check_api_key(x_api_key)
     try:
         query = validate_user_question(request.query)
-        result = await run_in_threadpool(retrieve_knowledge, query, request.k)
+        if RAG_SERVICE_URL:
+            headers = {"X-RAG-API-Key": RAG_API_KEY} if RAG_API_KEY else {}
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                response = await client.post(
+                    RAG_SERVICE_URL + "/search",
+                    json={"query": query, "k": request.k},
+                    headers=headers,
+                )
+                response.raise_for_status()
+                result = response.json()
+        else:
+            result = await run_in_threadpool(retrieve_knowledge, query, request.k)
         return {
             "query": query,
             "count": len(result.get("chunks", [])),
@@ -738,6 +753,8 @@ async def chat(
             use_rag=request.use_rag,
             rag_k=request.rag_k,
             response_format=request.response_format,
+            rag_service_url=RAG_SERVICE_URL,
+            rag_api_key=RAG_API_KEY,
         )
         return ChatResponse(
             answer=answer,

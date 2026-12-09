@@ -3,7 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="18dp"
+    android:background="@color/underground_bg">
 
     <Spinner
         android:id="@+id/carSpinner"
@@ -17,7 +18,9 @@
         android:text="@string/distance_driven_initial"
         android:textSize="24sp"
         android:gravity="center"
-        android:layout_marginTop="32dp" />
+        android:layout_marginTop="32dp"
+        android:backgroundTint="@color/underground_blue"
+        android:textColor="@android:color/white" />
 
     <TextView
         android:id="@+id/rankTextView"
@@ -28,7 +31,7 @@
         android:textStyle="bold"
         android:gravity="center"
         android:layout_marginTop="24dp"
-        android:textColor="#3F51B5" />
+        android:textColor="@color/underground_blue_bright" />
 
     <TextView
         android:id="@+id/kmLeftTextView"
@@ -38,7 +41,7 @@
         android:textSize="14sp"
         android:gravity="center"
         android:layout_marginTop="4dp"
-        android:textColor="#757575" />
+        android:textColor="@color/underground_muted" />
 
     <Button
         android:id="@+id/startDriveButton"
@@ -53,6 +56,8 @@
         android:layout_height="wrap_content"
         android:text="@string/stop_drive"
         android:layout_marginTop="16dp"
-        android:enabled="false" />
+        android:enabled="false"
+        android:backgroundTint="@color/underground_panel_alt"
+        android:textColor="@color/underground_text" />
 
 </LinearLayout>

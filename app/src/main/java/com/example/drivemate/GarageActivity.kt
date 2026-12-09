@@ -46,7 +46,7 @@ class GarageActivity : AppCompatActivity() {
         val inspectionButton = findViewById<Button>(R.id.lastInspectionBtn)
         carListView = findViewById(R.id.carListView)
 
-        val driveTypes = listOf("FWD", "RWD", "AWD", "4WD")
+        val driveTypes = listOf("FWD", "RWD", "AWD")
         drivetrain.adapter = ArrayAdapter(this, R.layout.spinner_item, driveTypes).apply {
             setDropDownViewResource(R.layout.spinner_dropdown_item)
         }
@@ -123,7 +123,13 @@ class GarageActivity : AppCompatActivity() {
 
     private fun loadCars() {
         lifecycleScope.launch {
-            val list = withContext(Dispatchers.IO) { db.carDao().getAllCars() }
+            val list = withContext(Dispatchers.IO) {
+                db.carDao().getAllCars().map { car ->
+                    if (car.drivetrain == "4WD") {
+                        car.copy(drivetrain = "AWD").also { db.carDao().update(it) }
+                    } else car
+                }
+            }
             cars.clear(); cars.addAll(list); adapter.notifyDataSetChanged()
         }
     }

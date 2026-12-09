@@ -4,6 +4,21 @@
     <string name="chat_assistant_name">DriveMate</string>
     <string name="chat_tools_label">Tools</string>
     <string name="chat_backend_error">Could not reach the AI backend.</string>
+    <string name="chat_clear">Clear chat</string>
+    <string name="chat_clear_title">Clear conversation</string>
+    <string name="chat_clear_confirm">Delete the saved conversation from this device?</string>
+    <string name="chat_provider_used">AI provider: %1$s</string>
+    <string name="chat_model_used">Model: %1$s</string>
+    <string name="chat_provider_fallback">Fallback: %1$s → %2$s</string>
+    <string name="chat_provider_auto">Auto</string>
+    <string name="chat_rag_toggle">Use DriveMate knowledge base (RAG)</string>
+    <string name="chat_rag_sources">RAG sources: %1$s</string>
+    <string name="chat_rag_unavailable">RAG knowledge base unavailable or no relevant sources found; answered without retrieved context.</string>
+    <string name="ai_backend_url_button">Backend address</string>
+    <string name="ai_backend_url_title">AI backend address</string>
+    <string name="ai_backend_url_hint">Enter the server address including port, e.g. http://192.168.1.73:8000</string>
+    <string name="ai_backend_url_saved">Backend address saved</string>
+    <string name="ai_backend_url_invalid">Invalid address. Use http:// or https:// and a host with optional port.</string>
     <string-array name="chat_provider_options">
         <item>Auto</item>
         <item>Ollama</item>

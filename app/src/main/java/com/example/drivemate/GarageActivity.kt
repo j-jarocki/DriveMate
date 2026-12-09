@@ -47,7 +47,9 @@ class GarageActivity : AppCompatActivity() {
         carListView = findViewById(R.id.carListView)
 
         val driveTypes = listOf("FWD", "RWD", "AWD", "4WD")
-        drivetrain.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, driveTypes)
+        drivetrain.adapter = ArrayAdapter(this, R.layout.spinner_item, driveTypes).apply {
+            setDropDownViewResource(R.layout.spinner_dropdown_item)
+        }
         adapter = CarAdapter()
         carListView.adapter = adapter
         carListView.setOnItemClickListener { _, _, position, _ ->

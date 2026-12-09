@@ -1,24 +1,35 @@
 # DriveMate
 
-DriveMate is an Android application for managing cars, recording trips and reviewing driving data. Its AI assistant is served by a FastAPI backend and can use Gemini API or a remote Ollama instance.
+DriveMate is an Android application for managing cars, recording GPS trips, reviewing driving statistics and using an AI driving assistant.
 
-## Main components
+## Application
 
-- Android client: Kotlin, Room, GPS trip recording and AI chat. The AI backend URL is configurable in the chat screen, so the phone can switch between the ASUS and HP servers without rebuilding the APK.
-- Backend: FastAPI endpoints `/ask`, `/chat`, provider routing and validated read-only tools.
-- LLM providers: Gemini API and Ollama hosted separately from the backend.
-- Backend setup and API examples: [backend/README.md](backend/README.md). Architecture and data-flow diagrams: [docs/ai-architecture.md](docs/ai-architecture.md).
+- Android client built with Kotlin and Room.
+- Garage with car details, mileage, service intervals, power and drivetrain.
+- GPS trip recording, trip history and driving statistics.
+- Polish and English interface.
+- AI chat and Weather Advisor use the configurable FastAPI backend address. The Android app does not call Gemini or Ollama directly.
 
-## Current AI backend safeguards
+## AI architecture
+
+- ASUS Windows machine: lightweight FastAPI backend on TCP 8000.
+- AI desktop: Ollama (Qwen 3 8B) on TCP 11434 and the separate RAG service on TCP 8100.
+- Gemini is called by the ASUS backend.
+- Android communicates only with the ASUS backend. ASUS forwards Ollama and RAG requests over Tailscale.
+- Auto provider order is configured with `LLM_AUTO_ORDER`; the default is `gemini,ollama`.
+
+## AI safeguards and evaluation
 
 - Seven read-only DriveMate tools with an allowlist and argument validation.
-- Isolated tool worker process with a configurable hard timeout.
-- Prompt-injection heuristics for the current question, conversation history and accepted app-data text, plus output checks for known verbatim system-prompt fragments.
-- Bounded and sanitized Room data before it is passed to tools.
-- Shared Auto provider order for chatbot and weather assistant; weather requests can explicitly select Gemini, Ollama or Auto.
-- Weather /ask validates user input with the same prompt-injection guardrail before fetching forecasts or invoking an LLM.
-- Optional mini-RAG using multilingual-e5-small embeddings and SQLite-vec, with source-attributed context in `/chat`; the Android chatbot exposes a persisted RAG toggle and displays retrieved sources or an unavailable-index warning.
-- Retrieval evaluation and a 10-case deterministic red-team runner that produces CSV/Markdown reports.
-- Tool execution logs and aggregate counters at `/metrics/tools`.
+- Tool execution in a separate worker process with a hard timeout.
+- Sanitized and size-limited Room data and conversation history.
+- Prompt-injection heuristics and assistant-output checks.
+- Optional mini-RAG with a persistent SQLite-vec index and multilingual MiniLM embeddings. The embedding model and index stay on the AI desktop; ASUS proxies bounded retrieval requests.
+- Source-attributed RAG context, retrieval evaluation and a deterministic red-team runner.
+- RAG and red-team evaluation are regression aids, not proof that every hallucination or prompt-injection attack is prevented.
 
-The red-team runner is a heuristic regression suite, not a formal proof that prompt injection or prompt extraction is impossible. The backend computes query embeddings locally; the desktop PC can build the index, but is not required to remain online for each retrieval.
+## Deployment and development
+
+See [backend/README.md](backend/README.md) for the complete Windows/Linux setup, Tailscale deployment, environment variables, API examples, RAG setup, tests and evaluation commands.
+
+Do not commit real `.env` files, API keys, generated indexes or local logs.

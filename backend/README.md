@@ -6,6 +6,7 @@ FastAPI service used by the Android app. The Android client calls this backend; 
 
 - Python 3.12 recommended.
 - Network access to the configured Gemini API and/or Ollama host.
+- Optional remote RAG service on the AI desktop (recommended; keeps embeddings and retrieval off ASUS).
 - Windows 11 or Linux.
 
 ## Windows PowerShell setup
@@ -21,7 +22,7 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env` on the backend machine. Do not commit or share the real file. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` for Gemini, or `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for Ollama hosted on another machine. `AI_PROVIDER=auto` uses the configured Auto order. `DRIVEMATE_API_KEY` optionally protects endpoints; if enabled, configure the same value in the Android client.
+Edit `.env` on the backend machine. Do not commit or share the real file. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` for Gemini, `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for Ollama hosted on the AI desktop, and `RAG_SERVICE_URL` plus `RAG_API_KEY` for remote RAG on that same PC. `AI_PROVIDER=auto` uses the configured Auto order. `DRIVEMATE_API_KEY` optionally protects endpoints; if enabled, configure the same value in the Android client.
 
 Start from the `backend` directory:
 
@@ -87,6 +88,22 @@ The weather endpoint applies the shared input normalization and prompt-injection
 ### `POST /rag/search`
 
 Semantic search over the curated DriveMate knowledge base. Request fields: `query` and optional `k` (1–10). Returns retrieved chunks with source IDs and a bounded context pack. Requires a built local index; returns HTTP 503 when the index or retrieval runtime is unavailable.
+
+### RAG on the AI desktop
+
+The ASUS backend should forward retrieval to the AI desktop using `RAG_SERVICE_URL`. On the AI desktop, install the backend requirements, build the index once, then start the dedicated RAG service:
+
+```powershell
+cd C:\Projects\DriveMate\backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts/build_rag_index.py
+$env:RAG_API_KEY = "the-same-long-random-secret-as-on-ASUS"
+python -m uvicorn app.rag_service:app --host 0.0.0.0 --port 8100
+```
+
+Set `RAG_SERVICE_URL` on ASUS to the AI desktop's Tailscale IP, for example `http://100.x.y.z:8100`, and set the same secret in `RAG_API_KEY`. The ASUS forwards search requests; FastEmbed, SQLite-vec, the embedding model and the vector index remain on the AI desktop. Keep port 8100 reachable only over Tailscale/LAN and do not expose it publicly. Rebuild the index on the AI desktop after changing `knowledge/`.
 
 ### Optional RAG in `POST /chat`
 
@@ -158,4 +175,4 @@ GitHub Actions also builds the Android debug APK, runs Android unit tests and at
 
 ## Scope and known limitations
 
-The branch contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, JSON response validation, a six-case retrieval evaluation runner, and a deterministic red-team runner. Query embeddings are computed on the backend host; the desktop PC can build the index, but the backend still needs the embedding model available locally at retrieval time. The red-team runner checks known heuristic attack patterns and a limited set of verbatim prompt-leak markers; it must not be presented as proof against all prompt injection or paraphrased system-prompt extraction. Retrieval metrics measure source coverage, not the factual correctness of generated answers. Run the tests and both evaluation scripts before claiming a final score.
+The branch contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, JSON response validation, a six-case retrieval evaluation runner, and a deterministic red-team runner. When `RAG_SERVICE_URL` is configured, query embeddings and retrieval run on the AI desktop; ASUS only forwards the request and receives the bounded context. Without that setting, the legacy local RAG path remains enabled for backward compatibility. The red-team runner checks known heuristic attack patterns and a limited set of verbatim prompt-leak markers; it must not be presented as proof against all prompt injection or paraphrased system-prompt extraction. Retrieval metrics measure source coverage, not the factual correctness of generated answers. Run the tests and both evaluation scripts before claiming a final score.

@@ -40,7 +40,7 @@ class RAGAgentIntegrationTests(unittest.IsolatedAsyncioTestCase):
             "chunks": [{"source_id": "trip_statistics.md"}],
         }
         metadata = {}
-        with patch("app.agent.retrieve_knowledge", return_value=retrieved), \
+        with patch("app.agent._retrieve_remote_knowledge", return_value=retrieved), \
              patch("app.agent._ollama_turn", side_effect=ollama_turn):
             answer, provider, tools = await run_agent(
                 question="Jak liczone są statystyki?", language="pl", provider="ollama",
@@ -60,7 +60,7 @@ class RAGAgentIntegrationTests(unittest.IsolatedAsyncioTestCase):
             return {"content": "Odpowiedź bez RAG.", "tool_calls": []}
 
         metadata = {}
-        with patch("app.agent.retrieve_knowledge", side_effect=RAGUnavailable("index missing")), \
+        with patch("app.agent._retrieve_remote_knowledge", side_effect=RAGUnavailable("index missing")), \
              patch("app.agent._ollama_turn", side_effect=ollama_turn):
             answer, _, _ = await run_agent(
                 question="Cześć", language="pl", provider="ollama",

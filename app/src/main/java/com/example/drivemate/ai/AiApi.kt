@@ -101,7 +101,7 @@ object AiChatApi {
     fun ask(question: String, language: String, provider: String, cars: org.json.JSONArray,
             trips: org.json.JSONArray, conversationId: String = "main",
             history: org.json.JSONArray = org.json.JSONArray(),
-            baseUrl: String = AiConfig.BASE_URL, useRag: Boolean = false): ChatAnswer {
+            baseUrl: String = AiConfig.BASE_URL, useRag: Boolean = true): ChatAnswer {
         val appData = JSONObject().put("cars", cars).put("trips", trips)
         val body = JSONObject()
             .put("question", question)

@@ -10,6 +10,7 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from .agent import (AppDataValidationError, PromptInjectionBlocked, get_tool_metrics,
                     run_agent, validate_user_question, validate_assistant_output,

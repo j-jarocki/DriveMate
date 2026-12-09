@@ -91,17 +91,17 @@ Semantic search over the curated DriveMate knowledge base. Request fields: `quer
 
 ### RAG on the AI desktop
 
-The ASUS backend (`jaok`, `100.99.64.40`) forwards retrieval to the AI desktop (`desktop-rel8l26`, `100.85.88.100`) using `RAG_SERVICE_URL`. The Samsung A56 is `100.66.35.23`; `hp-jaok` is `100.89.40.61`. On the AI desktop, install the backend requirements, build the index once, then start the dedicated RAG service:
+The ASUS backend (`jaok`, `100.99.64.40`) forwards retrieval to the AI desktop (`desktop-rel8l26`, `100.85.88.100`) using `RAG_SERVICE_URL`. The Samsung A56 is `100.66.35.23`; `hp-jaok` is `100.89.40.61`. On the AI desktop, clone this branch and run the one-command setup in an elevated PowerShell window:
 
 ```powershell
-cd C:\Projects\DriveMate\backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-rag.txt
-python scripts/build_rag_index.py
-$env:RAG_API_KEY = "the-same-long-random-secret-as-on-ASUS"
-python -m uvicorn app.rag_service:app --host 0.0.0.0 --port 8100
+cd C:\Projects
+git clone --branch upgrading-agent-ai https://github.com/j-jarocki/DriveMate.git DriveMate-AI
+cd C:\Projects\DriveMate-AI\backend
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\setup_rag_pc.ps1 -ApiKey "THE_SHARED_RAG_SECRET"
 ```
+
+The script installs only the RAG environment on the AI desktop, builds the index, opens TCP 8100 in Windows Firewall only for ASUS Tailscale IP `100.99.64.40`, starts the RAG service in the background, and verifies its health.
 
 Set `RAG_SERVICE_URL` on ASUS to the AI desktop's Tailscale IP, `http://100.85.88.100:8100` (desktop-rel8l26), and set the same secret in `RAG_API_KEY`. The ASUS forwards search requests; FastEmbed, SQLite-vec, the embedding model and the vector index remain on the AI desktop. On the AI desktop, allow inbound TCP 8100 in Windows Firewall only from ASUS `100.99.64.40`. Keep port 8100 reachable only over Tailscale and do not expose it publicly. Rebuild the index on the AI desktop after changing `knowledge/`.
 

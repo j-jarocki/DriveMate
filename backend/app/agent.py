@@ -23,6 +23,21 @@ import httpx
 
 logger = logging.getLogger("drivemate.agent")
 
+async def _retrieve_remote_knowledge(service_url: str, api_key: str, query: str, k: int) -> dict:
+    """Retrieve evidence from the dedicated AI-desktop RAG service."""
+    if not service_url:
+        raise RuntimeError("Remote RAG service is not configured on the ASUS backend.")
+    headers = {"X-RAG-API-Key": api_key} if api_key else {}
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        response = await client.post(
+            service_url.rstrip("/") + "/search",
+            json={"query": query, "k": k},
+            headers=headers,
+        )
+        response.raise_for_status()
+        return response.json()
+
+
 
 class PromptInjectionBlocked(Exception):
     """Raised when an untrusted user/app-data string matches a prompt-injection heuristic."""
@@ -764,18 +779,9 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
     rag_used = False
     if use_rag:
         try:
-            if rag_service_url:
-                headers = {"X-RAG-API-Key": rag_api_key} if rag_api_key else {}
-                async with httpx.AsyncClient(timeout=30.0) as rag_client:
-                    response = await rag_client.post(
-                        rag_service_url.rstrip("/") + "/search",
-                        json={"query": question, "k": rag_k},
-                        headers=headers,
-                    )
-                    response.raise_for_status()
-                    rag_result = response.json()
-            else:
-                raise RuntimeError("Remote RAG service is not configured on the ASUS backend.")
+            rag_result = await _retrieve_remote_knowledge(
+                rag_service_url, rag_api_key, question, rag_k
+            )
             rag_context = rag_result.get("context", "")
             rag_sources = rag_result.get("sources", [])
             if rag_context:

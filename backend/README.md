@@ -87,7 +87,7 @@ The weather endpoint applies the shared input normalization and prompt-injection
 
 ### `POST /rag/search`
 
-Semantic search over the curated DriveMate knowledge base. Request fields: `query` and optional `k` (1–10). Returns retrieved chunks with source IDs and a bounded context pack. Requires a built local index; returns HTTP 503 when the index or retrieval runtime is unavailable.
+Proxies semantic search to the dedicated RAG service on the AI desktop. Request fields: `query` and optional `k` (1–10). Returns retrieved chunks with source IDs and a bounded context pack. Returns HTTP 503 when the remote RAG service or its index/runtime is unavailable; ASUS does not build or host the vector index.
 
 ### RAG on the AI desktop
 

@@ -75,7 +75,9 @@ class CarDetailActivity : AppCompatActivity() {
         lastInspectionBtn = findViewById(R.id.lastInspectionBtn)
         photoPreview = findViewById(R.id.carPhotoPreview)
 
-        drivetrainSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, driveTypes)
+        drivetrainSpinner.adapter = ArrayAdapter(this, R.layout.spinner_item, driveTypes).apply {
+            setDropDownViewResource(R.layout.spinner_dropdown_item)
+        }
         findViewById<Button>(R.id.chooseCarPhotoBtn).setOnClickListener { photoPicker.launch("image/*") }
         findViewById<Button>(R.id.removeCarPhotoBtn).setOnClickListener {
             selectedPhotoPath = null

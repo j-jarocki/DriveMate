@@ -5,7 +5,8 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="12dp"
-    android:background="#F0F0F0"
+    android:elevation="2dp"
+    android:background="@color/underground_panel"
     android:layout_marginBottom="8dp">
 
     <TextView android:id="@+id/carName"
@@ -13,6 +14,7 @@
         android:layout_height="wrap_content"
         android:textSize="18sp"
         android:textStyle="bold"
+        android:textColor="@color/underground_text"
         tools:text="Audi A4" />
 
     <Button android:id="@+id/engineButton"

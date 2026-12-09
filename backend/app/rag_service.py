@@ -3,11 +3,14 @@ import os
 import secrets
 
 from fastapi import FastAPI, Header, HTTPException
+from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 from .rag import RAGUnavailable, retrieve_knowledge, build_index
 from pathlib import Path
 from starlette.concurrency import run_in_threadpool
+
+load_dotenv()
 
 app = FastAPI(title="DriveMate RAG Service", version="1.0.0")
 API_KEY = os.getenv("RAG_API_KEY", "").strip()

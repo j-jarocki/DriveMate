@@ -103,7 +103,7 @@ $env:RAG_API_KEY = "the-same-long-random-secret-as-on-ASUS"
 python -m uvicorn app.rag_service:app --host 0.0.0.0 --port 8100
 ```
 
-Set `RAG_SERVICE_URL` on ASUS to the AI desktop's Tailscale IP, for example `http://100.x.y.z:8100`, and set the same secret in `RAG_API_KEY`. The ASUS forwards search requests; FastEmbed, SQLite-vec, the embedding model and the vector index remain on the AI desktop. Keep port 8100 reachable only over Tailscale/LAN and do not expose it publicly. Rebuild the index on the AI desktop after changing `knowledge/`.
+Set `RAG_SERVICE_URL` on ASUS to the AI desktop's Tailscale IP, `http://100.85.88.100:8100` (desktop-rel8l26), and set the same secret in `RAG_API_KEY`. The ASUS forwards search requests; FastEmbed, SQLite-vec, the embedding model and the vector index remain on the AI desktop. Keep port 8100 reachable only over Tailscale/LAN and do not expose it publicly. Rebuild the index on the AI desktop after changing `knowledge/`.
 
 ### Optional RAG in `POST /chat`
 
@@ -167,4 +167,4 @@ GitHub Actions also builds the Android debug APK, runs Android unit tests and at
 
 ## Scope and known limitations
 
-The branch contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, JSON response validation, a six-case retrieval evaluation runner, and a deterministic red-team runner. When `RAG_SERVICE_URL` is configured, query embeddings and retrieval run on the AI desktop; ASUS only forwards the request and receives the bounded context. Without that setting, the legacy local RAG path remains enabled for backward compatibility. The red-team runner checks known heuristic attack patterns and a limited set of verbatim prompt-leak markers; it must not be presented as proof against all prompt injection or paraphrased system-prompt extraction. Retrieval metrics measure source coverage, not the factual correctness of generated answers. Run the tests and both evaluation scripts before claiming a final score.
+The branch contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, JSON response validation, a six-case retrieval evaluation runner, and a deterministic red-team runner. When `RAG_SERVICE_URL` is configured, query embeddings and retrieval run on the AI desktop; ASUS only forwards the request and receives the bounded context. If that setting is missing or the PC service is unavailable, RAG is reported unavailable; ASUS does not attempt local embeddings. The red-team runner checks known heuristic attack patterns and a limited set of verbatim prompt-leak markers; it must not be presented as proof against all prompt injection or paraphrased system-prompt extraction. Retrieval metrics measure source coverage, not the factual correctness of generated answers. Run the tests and both evaluation scripts before claiming a final score.

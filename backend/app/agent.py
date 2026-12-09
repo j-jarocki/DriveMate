@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .process_utils import run_process_with_timeout
 from .rag import RAGUnavailable, retrieve_knowledge
+
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -719,7 +720,8 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
                     auto_order: str = "gemini,gemini_alt,ollama",
                     metadata: dict[str, Any] | None = None,
                     use_rag: bool = False, rag_k: int = 4,
-                    response_format: str = "text") -> tuple[str, str, list[str]]:
+                    response_format: str = "text", rag_service_url: str = "",
+                    rag_api_key: str = "") -> tuple[str, str, list[str]]:
     provider = provider.lower()
     if provider not in {"ollama", "gemini", "auto"}:
         raise ValueError("provider must be ollama, gemini or auto")
@@ -763,7 +765,20 @@ async def run_agent(question: str, language: str, provider: str, context: dict,
     rag_used = False
     if use_rag:
         try:
-            rag_result = await asyncio.to_thread(retrieve_knowledge, question, rag_k)
+            if rag_service_url:
+                headers = {"X-RAG-API-Key": rag_api_key} if rag_api_key else {}
+                async with httpx.AsyncClient(timeout=30.0) as rag_client:
+                    response = await rag_client.post(
+                        rag_service_url.rstrip("/") + "/search",
+                        json={"query": question, "k": rag_k},
+                        headers=headers,
+                    )
+                    response.raise_for_status()
+                    rag_result = response.json()
+            else:
+                # Backward-compatible local mode; configure RAG_SERVICE_URL on ASUS
+                # to ensure all embedding and retrieval work runs on the AI desktop.
+                rag_result = await asyncio.to_thread(retrieve_knowledge, question, rag_k)
             rag_context = rag_result.get("context", "")
             rag_sources = rag_result.get("sources", [])
             if rag_context:

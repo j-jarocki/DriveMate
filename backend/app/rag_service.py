@@ -11,6 +11,8 @@ from starlette.concurrency import run_in_threadpool
 
 app = FastAPI(title="DriveMate RAG Service", version="1.0.0")
 API_KEY = os.getenv("RAG_API_KEY", "").strip()
+if not API_KEY:
+    raise RuntimeError("RAG_API_KEY must be configured before starting the RAG service.")
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
@@ -26,7 +28,12 @@ class SearchRequest(BaseModel):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "drivemate-rag"}
+    index_path = BACKEND_DIR / "data" / "rag_index.sqlite3"
+    return {
+        "status": "ok" if index_path.is_file() else "degraded",
+        "service": "drivemate-rag",
+        "index_ready": index_path.is_file(),
+    }
 
 
 @app.post("/search")

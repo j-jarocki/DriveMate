@@ -10,13 +10,11 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
-from starlette.concurrency import run_in_threadpool
 
 from .agent import (AppDataValidationError, PromptInjectionBlocked, get_tool_metrics,
                     run_agent, validate_user_question, validate_assistant_output,
                     _fallback_allowed as agent_fallback_allowed,
                     _retry_after_seconds)
-from .rag import RAGUnavailable, retrieve_knowledge
 
 load_dotenv()
 
@@ -644,7 +642,7 @@ class ChatRequest(BaseModel):
     conversation_id: str = Field(default="default", max_length=100)
     app_data: dict = Field(default_factory=dict)
     history: list[dict] = Field(default_factory=list)
-    use_rag: bool = False
+    use_rag: bool = True
     rag_k: int = Field(default=4, ge=1, le=10)
     response_format: str = Field(default="text", pattern="^(text|json)$")
 
@@ -688,7 +686,7 @@ async def rag_search(
                 response.raise_for_status()
                 result = response.json()
         else:
-            result = await run_in_threadpool(retrieve_knowledge, query, request.k)
+            raise HTTPException(status_code=503, detail="Remote RAG service is not configured on the ASUS backend.")
         return {
             "query": query,
             "count": len(result.get("chunks", [])),
@@ -698,8 +696,8 @@ async def rag_search(
         }
     except PromptInjectionBlocked as exc:
         raise HTTPException(status_code=403, detail="Request blocked by security guardrails.") from exc
-    except RAGUnavailable as exc:
-        raise HTTPException(status_code=503, detail="RAG index is unavailable. Build the index first.") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="AI desktop RAG service is unavailable.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

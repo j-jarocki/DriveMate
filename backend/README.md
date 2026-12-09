@@ -109,15 +109,7 @@ Set `RAG_SERVICE_URL` on ASUS to the AI desktop's Tailscale IP, for example `htt
 
 The existing chat contract is backward compatible. Set `use_rag=true` and optionally `rag_k=4` to retrieve knowledge chunks before the provider call. The response adds `rag_used` and `rag_sources`. If retrieval is unavailable, normal chat continues and reports a warning in `context_warnings`. Set `response_format="json"` to require a JSON object with `answer` (string) and `facts` (string array); the backend strips simple Markdown/preamble wrappers and rejects malformed or schema-invalid output. The default `text` mode is unchanged.
 
-Build the index once from the curated Markdown documents:
-
-```powershell
-cd .\\backend
-.\\.venv\\Scripts\\Activate.ps1
-python scripts/build_rag_index.py
-```
-
-The first build/query downloads the `intfloat/multilingual-e5-small` embedding model through FastEmbed. The persistent SQLite-vec index is written to `backend/data/rag_index.sqlite3`; this generated file is intentionally not committed. Rebuild it after changing files under `backend/knowledge`. The current corpus documents app features, tool semantics, trip statistics and maintenance calculations.
+Build the index on the AI desktop from the curated Markdown documents using `requirements-rag.txt` and `python scripts/build_rag_index.py`. The first build/query downloads the model configured in `app/rag.py` through FastEmbed. The persistent SQLite-vec index is written to `backend/data/rag_index.sqlite3`; this generated file is intentionally not committed. Rebuild it after changing files under `backend/knowledge`. The current corpus documents app features, tool semantics, trip statistics and maintenance calculations.
 
 ### `GET /metrics/tools`
 

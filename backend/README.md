@@ -97,7 +97,7 @@ The ASUS backend should forward retrieval to the AI desktop using `RAG_SERVICE_U
 cd C:\Projects\DriveMate\backend
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-rag.txt
 python scripts/build_rag_index.py
 $env:RAG_API_KEY = "the-same-long-random-secret-as-on-ASUS"
 python -m uvicorn app.rag_service:app --host 0.0.0.0 --port 8100

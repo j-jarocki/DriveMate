@@ -67,7 +67,7 @@ class ChatActivity : AppCompatActivity() {
             setDropDownViewResource(R.layout.spinner_dropdown_item)
         }
         val prefs = getSharedPreferences("ai_settings", MODE_PRIVATE)
-        useRag.isChecked = prefs.getBoolean("use_rag", false)
+        useRag.isChecked = prefs.getBoolean("use_rag", true)
         useRag.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("use_rag", checked).apply()
         }

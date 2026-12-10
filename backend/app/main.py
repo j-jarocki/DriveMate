@@ -35,7 +35,7 @@ OLLAMA_BASE_URL = os.getenv(
 ).rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "").strip()
 
-# Remote RAG service runs on the AI desktop, not on this lightweight ASUS API host.
+# Optional RAG service may run separately from the API backend.
 RAG_SERVICE_URL = os.getenv("RAG_SERVICE_URL", "").strip().rstrip("/")
 RAG_API_KEY = os.getenv("RAG_API_KEY", "").strip()
 

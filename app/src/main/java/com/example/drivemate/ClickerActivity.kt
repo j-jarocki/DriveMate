@@ -1,215 +1,431 @@
 package com.example.drivemate
 
-import android.content.Context
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
-import android.widget.*
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.math.max
+import kotlin.random.Random
 
 class ClickerActivity : AppCompatActivity() {
 
-    private var money = 0
-    private var carLevel = 0
-    private var passiveIncomeJob: Job? = null
-
-    // Dane modeli
-    private val carNames = arrayOf("Opel Corsa", "Volkswagen Golf GTI", "Nissan 350z", "Lancer Evo")
-    private val nextCarCosts = arrayOf(0, 1000, 10000, 100000)
-    private val multipliers = arrayOf(1, 2, 5, 10)
-    private val passiveRates = arrayOf(0, 1, 5, 20)
-    private val nitroCosts = arrayOf(500, 5000, 50000, 500000)
-    private val carImages = arrayOf(
-        R.drawable.opel_corsa,
-        R.drawable.golf_gti,
-        R.drawable.nissan_350z,
-        R.drawable.lancer_evo
+    private data class CarSpec(
+        val nameRes: Int,
+        val artPrefix: String,
+        val basePower: Int,
+        val cashCost: Long,
+        val repCost: Int
     )
 
-    // Stan ulepszeń
-    private var engineLvl = 1
-    private var suspensionLvl = 1
-    private var hasNitro = false
-    private var hasTurbo = false
+    private val cars = listOf(
+        CarSpec(R.string.clicker_car_beater, "beater", 80, 0L, 0),
+        CarSpec(R.string.clicker_car_street, "street_compact", 145, 4_500L, 120),
+        CarSpec(R.string.clicker_car_wangan, "wangan_spec", 280, 22_000L, 500)
+    )
 
-    private lateinit var moneyText: TextView
+    private var cash = 250L
+    private var rep = 0
+    private var activeCar = 0
+    private val owned = booleanArrayOf(true, false, false)
+    private val engineLevels = IntArray(3) { 1 }
+    private val ecuLevels = IntArray(3) { 1 }
+    private val turboLevels = IntArray(3) { 0 }
+    private val nosLevels = IntArray(3) { 0 }
+    private val bodyStages = IntArray(3) { 0 }
+
+    private var engineOn = true
+    private var throttleHeld = false
+    private var overheated = false
+    private var temperature = 42
+    private var rpm = 900
+    private var nosUntil = 0L
+    private var nosCooldownUntil = 0L
+    private var raidState = 0 // 0=none, 1=warning, 2=patrol still nearby
+    private var raidDeadline = 0L
+    private var patrolEnd = 0L
+    private var nextRaidAt = 0L
+    private var statusMessage = 0
+    private var repProgress = 0L
+    private var loop: Job? = null
+
+    private lateinit var cashText: TextView
+    private lateinit var repText: TextView
+    private lateinit var rankText: TextView
+    private lateinit var carNameText: TextView
+    private lateinit var stageText: TextView
     private lateinit var carImage: ImageView
-    private lateinit var clickButton: Button
-    private lateinit var nextCarButton: Button
+    private lateinit var powerText: TextView
+    private lateinit var rpmText: TextView
+    private lateinit var rpmProgress: ProgressBar
+    private lateinit var tempText: TextView
+    private lateinit var eventText: TextView
+    private lateinit var throttleButton: Button
     private lateinit var engineButton: Button
-    private lateinit var suspensionButton: Button
-    private lateinit var nitroButton: Button
-    private lateinit var turboButton: Button
+    private lateinit var nosButton: Button
+    private lateinit var engineUpgradeButton: Button
+    private lateinit var ecuUpgradeButton: Button
+    private lateinit var turboUpgradeButton: Button
+    private lateinit var nosUpgradeButton: Button
+    private lateinit var bodykitUpgradeButton: Button
+    private lateinit var nextCarButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_clicker)
+        bindViews()
+        loadState()
+        nextRaidAt = System.currentTimeMillis() + randomRaidDelay()
+        setupActions()
+        render()
+    }
 
-        moneyText = findViewById(R.id.moneyText)
+    private fun bindViews() {
+        cashText = findViewById(R.id.cashText)
+        repText = findViewById(R.id.repText)
+        rankText = findViewById(R.id.rankText)
+        carNameText = findViewById(R.id.carNameText)
+        stageText = findViewById(R.id.stageText)
         carImage = findViewById(R.id.carImage)
-        clickButton = findViewById(R.id.clickButton)
-        nextCarButton = findViewById(R.id.nextCarButton)
+        powerText = findViewById(R.id.powerText)
+        rpmText = findViewById(R.id.rpmText)
+        rpmProgress = findViewById(R.id.rpmProgress)
+        tempText = findViewById(R.id.tempText)
+        eventText = findViewById(R.id.eventText)
+        throttleButton = findViewById(R.id.throttleButton)
         engineButton = findViewById(R.id.engineButton)
-        suspensionButton = findViewById(R.id.suspensionButton)
-        nitroButton = findViewById(R.id.nitroButton)
-        turboButton = findViewById(R.id.turboButton)
+        nosButton = findViewById(R.id.nosButton)
+        engineUpgradeButton = findViewById(R.id.engineUpgradeButton)
+        ecuUpgradeButton = findViewById(R.id.ecuUpgradeButton)
+        turboUpgradeButton = findViewById(R.id.turboUpgradeButton)
+        nosUpgradeButton = findViewById(R.id.nosUpgradeButton)
+        bodykitUpgradeButton = findViewById(R.id.bodykitUpgradeButton)
+        nextCarButton = findViewById(R.id.nextCarButton)
+    }
 
-        loadGameState()
-
-        clickButton.setOnClickListener {
-            money += calculateClickPower()
-            saveGameState()
-            updateUI()
-        }
-
-        nextCarButton.setOnClickListener {
-            val nextLevel = carLevel + 1
-            if (money >= nextCarCosts[nextLevel]) {
-                money -= nextCarCosts[nextLevel]
-                carLevel = nextLevel
-                resetUpgradesForNewCar()
-                saveGameState()
-                updateUI()
-            } else {
-                Toast.makeText(this, getString(R.string.not_enough_money), Toast.LENGTH_SHORT).show()
+    private fun setupActions() {
+        throttleButton.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    throttleHeld = true
+                    render()
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    throttleHeld = false
+                    render()
+                    true
+                }
+                else -> true
             }
         }
-
         engineButton.setOnClickListener {
-            val cost = getEngineCost()
-            if (money >= cost) {
-                money -= cost
-                engineLvl++
-                saveGameState()
-                updateUI()
-            } else Toast.makeText(this, getString(R.string.not_enough_money), Toast.LENGTH_SHORT).show()
+            if (raidState == 2) {
+                toast(R.string.ug_wait_patrol)
+                return@setOnClickListener
+            }
+            if (engineOn) {
+                engineOn = false
+                throttleHeld = false
+                rpm = 0
+            } else if (!overheated) {
+                engineOn = true
+                rpm = 900
+            } else {
+                toast(R.string.ug_overheat)
+            }
+            render()
         }
-
-        suspensionButton.setOnClickListener {
-            val cost = getSuspensionCost()
-            if (money >= cost) {
-                money -= cost
-                suspensionLvl++
-                saveGameState()
-                updateUI()
-            } else Toast.makeText(this, getString(R.string.not_enough_money), Toast.LENGTH_SHORT).show()
-        }
-
-        nitroButton.setOnClickListener {
-            val cost = nitroCosts[carLevel]
-            if (money >= cost) {
-                money -= cost
-                hasNitro = true
-                saveGameState()
-                updateUI()
-            } else Toast.makeText(this, getString(R.string.not_enough_money), Toast.LENGTH_SHORT).show()
-        }
-
-        turboButton.setOnClickListener {
-            val cost = nitroCosts[carLevel] * 2
-            if (money >= cost) {
-                money -= cost
-                hasTurbo = true
-                saveGameState()
-                updateUI()
-            } else Toast.makeText(this, getString(R.string.not_enough_money), Toast.LENGTH_SHORT).show()
-        }
+        nosButton.setOnClickListener { activateNos() }
+        engineUpgradeButton.setOnClickListener { buyUpgrade(0) }
+        ecuUpgradeButton.setOnClickListener { buyUpgrade(1) }
+        turboUpgradeButton.setOnClickListener { buyUpgrade(2) }
+        nosUpgradeButton.setOnClickListener { buyUpgrade(3) }
+        bodykitUpgradeButton.setOnClickListener { buyUpgrade(4) }
+        nextCarButton.setOnClickListener { buyOrSwitchCar() }
     }
 
     override fun onResume() {
         super.onResume()
-        startPassiveIncome()
+        if (loop?.isActive != true) startGameLoop()
     }
 
     override fun onPause() {
+        throttleHeld = false
+        saveState()
+        loop?.cancel()
         super.onPause()
-        passiveIncomeJob?.cancel()
     }
 
-    private fun startPassiveIncome() {
-        passiveIncomeJob = lifecycleScope.launch {
+    private fun startGameLoop() {
+        loop = lifecycleScope.launch {
             while (isActive) {
-                delay(1000)
-                val income = passiveRates[carLevel]
-                if (income > 0) {
-                    money += income
-                    saveGameState()
-                    withContext(Dispatchers.Main) {
-                        updateUI()
-                    }
-                }
+                delay(500L)
+                tick()
             }
         }
     }
 
-    private fun calculateClickPower(): Int {
-        val base = multipliers[carLevel]
-        var power = base
-        power += (engineLvl - 1) * base
-        power += (suspensionLvl - 1) * base
-        if (hasNitro) power += 5 * base
-        if (hasTurbo) power += 10 * base
-        return power
+    private fun tick() {
+        val now = System.currentTimeMillis()
+        val nosActive = now < nosUntil
+
+        if (engineOn && !overheated) {
+            if (throttleHeld) {
+                rpm = minOf(7_500, 2_500 + engineLevels[activeCar] * 380 +
+                    ecuLevels[activeCar] * 170 + turboLevels[activeCar] * 260 +
+                    if (nosActive) 900 else 0)
+                val multiplier = 1.0 + ecuLevels[activeCar] * 0.18 +
+                    turboLevels[activeCar] * 0.35 + if (nosActive) 1.0 else 0.0
+                val earned = max(1, (rpm / 1_000.0 * multiplier).toInt()).toLong()
+                cash += earned
+                repProgress += earned
+                while (repProgress >= 150L) {
+                    rep++
+                    repProgress -= 150L
+                }
+                temperature += 2 + turboLevels[activeCar]
+            } else {
+                rpm = 900 + engineLevels[activeCar] * 35
+                cash += (1 + turboLevels[activeCar] / 2).toLong()
+                temperature = max(35, temperature - 2)
+            }
+            if (temperature >= 112) {
+                overheated = true
+                engineOn = false
+                throttleHeld = false
+                rpm = 0
+                statusMessage = 1
+            }
+        } else {
+            temperature = max(28, temperature - 3)
+            rpm = 0
+            if (overheated && temperature <= 65) {
+                overheated = false
+                statusMessage = 2
+            }
+        }
+
+        if (raidState == 1 && now >= raidDeadline) {
+            if (engineOn) {
+                cash = max(0L, cash - 100L)
+                statusMessage = 4
+            } else {
+                rep += 30
+                statusMessage = 3
+            }
+            raidState = 2
+            patrolEnd = now + 8_000L
+        } else if (raidState == 2 && now >= patrolEnd) {
+            raidState = 0
+            statusMessage = 5
+            nextRaidAt = now + randomRaidDelay()
+        } else if (raidState == 0 && now >= nextRaidAt) {
+            if (engineOn) {
+                raidState = 1
+                raidDeadline = now + 6_000L
+                statusMessage = 6
+            } else {
+                nextRaidAt = now + 12_000L
+            }
+        }
+
+        saveState()
+        render()
     }
 
-    private fun getEngineCost() = (100 * multipliers[carLevel] * Math.pow(1.6, (engineLvl - 1).toDouble())).toInt()
-    private fun getSuspensionCost() = (80 * multipliers[carLevel] * Math.pow(1.5, (suspensionLvl - 1).toDouble())).toInt()
-
-    private fun loadGameState() {
-        val prefs = getSharedPreferences("clicker_final", Context.MODE_PRIVATE)
-        money = prefs.getInt("money", 0)
-        carLevel = prefs.getInt("carLevel", 0)
-        engineLvl = prefs.getInt("engine_lvl_$carLevel", 1)
-        suspensionLvl = prefs.getInt("suspension_lvl_$carLevel", 1)
-        hasNitro = prefs.getBoolean("nitro_$carLevel", false)
-        hasTurbo = prefs.getBoolean("turbo_$carLevel", false)
-        updateUI()
+    private fun activateNos() {
+        val now = System.currentTimeMillis()
+        if (nosLevels[activeCar] == 0) {
+            toast(R.string.ug_nos_locked)
+        } else if (!engineOn || overheated || raidState != 0 || now < nosCooldownUntil) {
+            toast(R.string.ug_nos_unavailable)
+        } else {
+            nosUntil = now + 5_000L
+            nosCooldownUntil = now + 25_000L
+            toast(R.string.ug_nos_active)
+        }
+        render()
     }
 
-    private fun saveGameState() {
-        getSharedPreferences("clicker_final", Context.MODE_PRIVATE).edit().apply {
-            putInt("money", money)
-            putInt("carLevel", carLevel)
-            putInt("engine_lvl_$carLevel", engineLvl)
-            putInt("suspension_lvl_$carLevel", suspensionLvl)
-            putBoolean("nitro_$carLevel", hasNitro)
-            putBoolean("turbo_$carLevel", hasTurbo)
+    private fun buyUpgrade(type: Int) {
+        val level = when (type) {
+            0 -> engineLevels[activeCar]
+            1 -> ecuLevels[activeCar]
+            2 -> turboLevels[activeCar]
+            3 -> nosLevels[activeCar]
+            else -> bodyStages[activeCar]
+        }
+        val maxLevel = if (type == 4) 2 else if (type == 3) 1 else 10
+        if (level >= maxLevel) {
+            toast(R.string.ug_upgrade_max)
+            return
+        }
+        val cost = upgradeCost(type, level)
+        if (cash < cost) {
+            toast(R.string.not_enough_money)
+            return
+        }
+        cash -= cost
+        when (type) {
+            0 -> engineLevels[activeCar]++
+            1 -> ecuLevels[activeCar]++
+            2 -> turboLevels[activeCar]++
+            3 -> nosLevels[activeCar]++
+            4 -> bodyStages[activeCar]++
+        }
+        saveState()
+        render()
+    }
+
+    private fun upgradeCost(type: Int, level: Int): Long {
+        val base = when (type) {
+            0 -> 180L
+            1 -> 260L
+            2 -> 550L
+            3 -> 1_200L
+            else -> if (level == 0) 1_500L else 5_000L
+        }
+        return if (type == 4) base else (base * Math.pow(1.72, level.toDouble())).toLong()
+    }
+
+    private fun buyOrSwitchCar() {
+        val next = (0 until cars.size).firstOrNull { !owned[it] }
+        if (next == null) {
+            toast(R.string.ug_upgrade_max)
+            return
+        }
+        val car = cars[next]
+        if (cash < car.cashCost || rep < car.repCost) {
+            Toast.makeText(this, getString(R.string.ug_car_locked, car.repCost, car.cashCost), Toast.LENGTH_SHORT).show()
+            return
+        }
+        cash -= car.cashCost
+        owned[next] = true
+        activeCar = next
+        engineOn = true
+        overheated = false
+        temperature = 42
+        rpm = 900
+        saveState()
+        render()
+    }
+
+    private fun randomRaidDelay() = Random.nextLong(45_000L, 76_000L)
+
+    private fun render() {
+        val car = cars[activeCar]
+        cashText.text = getString(R.string.ug_cash, cash)
+        repText.text = getString(R.string.ug_rep, rep)
+        rankText.text = when {
+            rep >= 500 -> getString(R.string.ug_rank_underground)
+            rep >= 200 -> getString(R.string.ug_rank_recognized)
+            rep >= 50 -> getString(R.string.ug_rank_local)
+            else -> getString(R.string.ug_rank_nobody)
+        }
+        carNameText.text = getString(car.nameRes)
+        stageText.text = getString(R.string.ug_stage, bodyStages[activeCar], getString(R.string.ug_bodykit))
+        val artName = car.artPrefix + "_s" + bodyStages[activeCar]
+        val artId = resources.getIdentifier(artName, "drawable", packageName)
+        val fallback = when (activeCar) {
+            0 -> R.drawable.opel_corsa
+            1 -> R.drawable.golf_gti
+            else -> R.drawable.nissan_350z
+        }
+        carImage.setImageResource(if (artId != 0) artId else fallback)
+        carImage.alpha = if (engineOn) 1.0f else 0.58f
+
+        val power = car.basePower + (engineLevels[activeCar] - 1) * 12 +
+            (ecuLevels[activeCar] - 1) * 8 + turboLevels[activeCar] * 22
+        powerText.text = getString(R.string.ug_power, power, engineLevels[activeCar],
+            ecuLevels[activeCar], turboLevels[activeCar])
+        rpmText.text = getString(R.string.ug_rpm, rpm)
+        rpmProgress.progress = (rpm * 100 / 8_000).coerceIn(0, 100)
+        tempText.text = getString(R.string.ug_temperature, temperature)
+        throttleButton.isEnabled = engineOn && !overheated && raidState != 2
+        throttleButton.alpha = if (throttleButton.isEnabled) 1f else 0.45f
+        engineButton.text = getString(if (engineOn) R.string.ug_kill_engine else R.string.ug_start_engine)
+        engineButton.isEnabled = raidState != 2 && (!overheated || engineOn)
+        nosButton.isEnabled = nosLevels[activeCar] > 0 && engineOn &&
+            System.currentTimeMillis() >= nosCooldownUntil && raidState == 0
+        nosButton.text = if (System.currentTimeMillis() < nosUntil)
+            getString(R.string.ug_nos_active) else getString(R.string.ug_nos)
+
+        engineUpgradeButton.text = getString(R.string.ug_engine_level, engineLevels[activeCar],
+            upgradeCost(0, engineLevels[activeCar]))
+        ecuUpgradeButton.text = getString(R.string.ug_ecu_level, ecuLevels[activeCar],
+            upgradeCost(1, ecuLevels[activeCar]))
+        turboUpgradeButton.text = getString(R.string.ug_turbo_level, turboLevels[activeCar],
+            upgradeCost(2, turboLevels[activeCar]))
+        nosUpgradeButton.text = if (nosLevels[activeCar] > 0) getString(R.string.ug_nos_upgrade) else
+            getString(R.string.ug_nos_upgrade_level, nosLevels[activeCar], upgradeCost(3, nosLevels[activeCar]))
+        bodykitUpgradeButton.text = if (bodyStages[activeCar] >= 2) getString(R.string.ug_body_max) else
+            getString(R.string.ug_body_level, bodyStages[activeCar] + 1, upgradeCost(4, bodyStages[activeCar]))
+
+        val next = (0 until cars.size).firstOrNull { !owned[it] }
+        if (next == null) {
+            nextCarButton.visibility = View.GONE
+        } else {
+            val nextCar = cars[next]
+            nextCarButton.visibility = View.VISIBLE
+            nextCarButton.text = getString(R.string.ug_buy_car, getString(nextCar.nameRes),
+                nextCar.cashCost, nextCar.repCost)
+        }
+        eventText.text = when {
+            raidState == 1 -> getString(R.string.ug_raid_warning)
+            raidState == 2 -> getString(R.string.ug_wait_patrol)
+            statusMessage == 1 -> getString(R.string.ug_overheat)
+            statusMessage == 2 -> getString(R.string.ug_cooled)
+            statusMessage == 3 -> getString(R.string.ug_raid_success)
+            statusMessage == 4 -> getString(R.string.ug_raid_failed)
+            statusMessage == 5 -> getString(R.string.ug_patrol_gone)
+            else -> getString(R.string.ug_ready)
+        }
+    }
+
+    private fun loadState() {
+        val p = getSharedPreferences("clicker_v2", MODE_PRIVATE)
+        cash = p.getLong("cash", 250L)
+        rep = p.getInt("rep", 0)
+        activeCar = p.getInt("active_car", 0).coerceIn(0, 2)
+        for (i in 0..2) {
+            owned[i] = p.getBoolean("owned_" + i, i == 0)
+            engineLevels[i] = p.getInt("engine_" + i, 1).coerceIn(1, 10)
+            ecuLevels[i] = p.getInt("ecu_" + i, 1).coerceIn(1, 10)
+            turboLevels[i] = p.getInt("turbo_" + i, 0).coerceIn(0, 10)
+            nosLevels[i] = p.getInt("nos_" + i, 0).coerceIn(0, 1)
+            bodyStages[i] = p.getInt("body_" + i, 0).coerceIn(0, 2)
+        }
+        if (!owned[activeCar]) activeCar = 0
+    }
+
+    private fun saveState() {
+        getSharedPreferences("clicker_v2", MODE_PRIVATE).edit().apply {
+            putLong("cash", cash)
+            putInt("rep", rep)
+            putInt("active_car", activeCar)
+            for (i in 0..2) {
+                putBoolean("owned_" + i, owned[i])
+                putInt("engine_" + i, engineLevels[i])
+                putInt("ecu_" + i, ecuLevels[i])
+                putInt("turbo_" + i, turboLevels[i])
+                putInt("nos_" + i, nosLevels[i])
+                putInt("body_" + i, bodyStages[i])
+            }
             apply()
         }
     }
 
-    private fun resetUpgradesForNewCar() {
-        engineLvl = 1
-        suspensionLvl = 1
-        hasNitro = false
-        hasTurbo = false
-    }
-
-    private fun updateUI() {
-        val passiveRate = passiveRates[carLevel]
-        val moneyBase = getString(R.string.money_text, money)
-        moneyText.text = if (passiveRate > 0) "$moneyBase\n" + getString(R.string.passive_income, passiveRate) else moneyBase
-
-        carImage.setImageResource(carImages[carLevel])
-        clickButton.text = "${getString(R.string.btn_click)} (+${calculateClickPower()} $)"
-
-        if (carLevel < carNames.size - 1) {
-            val next = carLevel + 1
-            nextCarButton.text = "${getString(R.string.buy)} ${carNames[next]} (${nextCarCosts[next]} $)"
-            nextCarButton.visibility = View.VISIBLE
-        } else {
-            nextCarButton.visibility = View.GONE
-        }
-
-        engineButton.text = getString(R.string.engine_lvl, engineLvl, getEngineCost())
-        suspensionButton.text = getString(R.string.suspension_lvl, suspensionLvl, getSuspensionCost())
-
-        nitroButton.text = if (hasNitro) "NITRO ON" else getString(R.string.buy_nitro, nitroCosts[carLevel])
-        nitroButton.isEnabled = !hasNitro
-
-        val turboCost = nitroCosts[carLevel] * 2
-        turboButton.text = if (hasTurbo) "TURBO ON" else getString(R.string.buy_turbo, turboCost)
-        turboButton.isEnabled = !hasTurbo
+    private fun toast(messageRes: Int) {
+        Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
     }
 }

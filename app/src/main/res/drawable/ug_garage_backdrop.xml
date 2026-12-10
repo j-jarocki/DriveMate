@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="320dp"
+    android:viewportWidth="400"
+    android:viewportHeight="320">
+
+    <path android:fillColor="#070B12" android:pathData="M0,0h400v320h-400z" />
+
+    <!-- Deep industrial wall and structural steel -->
+    <path android:fillColor="#101B28" android:pathData="M0,0h400v196h-400z" />
+    <path android:fillColor="#172638" android:pathData="M0,30h400v5h-400zM0,145h400v4h-400z" />
+    <path android:fillColor="#26394A" android:pathData="M18,0h7v190h-7zM92,0h5v190h-5zM300,0h5v190h-5zM376,0h7v190h-7z" />
+    <path android:fillColor="#0A111A" android:pathData="M0,56h400v4h-400zM0,116h400v3h-400z" />
+
+    <!-- Garage door panels -->
+    <path android:fillColor="#0B131D" android:pathData="M118,48h164v118h-164z" />
+    <path android:fillColor="#1B2B3B" android:pathData="M123,53h154v108h-154z" />
+    <path android:fillColor="#0B121B" android:pathData="M123,72h154v3h-154zM123,96h154v3h-154zM123,120h154v3h-154zM123,144h154v3h-154z" />
+    <path android:fillColor="#304456" android:pathData="M123,53h154v2h-154zM123,160h154v2h-154z" />
+
+    <!-- Neon ceiling strips -->
+    <path android:fillColor="#1B5368" android:pathData="M28,18h82v5h-82zM290,18h82v5h-82z" />
+    <path android:fillColor="#27C9E8" android:pathData="M32,18h74v2h-74zM294,18h74v2h-74z" />
+    <path android:fillColor="#713D2A" android:pathData="M18,39h58v3h-58zM324,39h58v3h-58z" />
+    <path android:fillColor="#E47732" android:pathData="M22,39h50v1h-50zM328,39h50v1h-50z" />
+
+    <!-- Warning lamps and wall details -->
+    <path android:fillColor="#D76C2C" android:pathData="M36,78h3v35h-3zM43,78h3v35h-3zM354,78h3v35h-3zM361,78h3v35h-3z" />
+    <path android:fillColor="#263E52" android:pathData="M50,126h34v3h-34zM316,126h34v3h-34zM50,134h34v2h-34zM316,134h34v2h-34z" />
+
+    <!-- Concrete floor and perspective -->
+    <path android:fillColor="#0B1119" android:pathData="M0,188h400v132h-400z" />
+    <path android:fillColor="#111D2A" android:pathData="M0,202l125,-26h150l125,26v118h-400z" />
+    <path android:fillColor="#25394B" android:pathData="M0,211l130,-28h140l130,28v3l-130,-27h-140l-130,27z" />
+    <path android:fillColor="#263D50" android:pathData="M0,245h400v2h-400zM0,278h400v2h-400zM0,307h400v2h-400z" />
+    <path android:fillColor="#1D3447" android:pathData="M196,190h8v130h-8zM70,194l3,-1 45,127h-3zM327,193l3,1 -45,127h-3z" />
+
+    <!-- Vehicle display platform -->
+    <path android:fillColor="#05090F" android:pathData="M40,244l94,-30h98l94,30v20l-94,-25h-98l-94,25z" />
+    <path android:fillColor="#1A3E50" android:pathData="M46,243l88,-26h98l88,26v3l-88,-23h-98l-88,23z" />
+    <path android:fillColor="#D86C2C" android:pathData="M52,258l82,-21h98l82,21v2l-82,-18h-98l-82,18z" />
+    <path android:fillColor="#1CB9D8" android:pathData="M160,231h80v2h-80z" />
+</vector>

@@ -48,6 +48,7 @@ class ClickerActivity : AppCompatActivity() {
     private val turboLevels = IntArray(3) { 0 }
     private val nosLevels = IntArray(3) { 0 }
     private val bodyStages = IntArray(3) { 0 }
+    private val coolingLevels = IntArray(3) { 0 }
 
     private var engineOn = true
     private var throttleHeld = false
@@ -86,6 +87,7 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var turboUpgradeButton: Button
     private lateinit var nosUpgradeButton: Button
     private lateinit var bodykitUpgradeButton: Button
+    private lateinit var coolingUpgradeButton: Button
     private lateinit var nextCarButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -118,6 +120,7 @@ class ClickerActivity : AppCompatActivity() {
         turboUpgradeButton = findViewById(R.id.turboUpgradeButton)
         nosUpgradeButton = findViewById(R.id.nosUpgradeButton)
         bodykitUpgradeButton = findViewById(R.id.bodykitUpgradeButton)
+        coolingUpgradeButton = findViewById(R.id.coolingUpgradeButton)
         nextCarButton = findViewById(R.id.nextCarButton)
     }
 
@@ -148,6 +151,7 @@ class ClickerActivity : AppCompatActivity() {
         turboUpgradeButton.setOnClickListener { buyUpgrade(2) }
         nosUpgradeButton.setOnClickListener { buyUpgrade(3) }
         bodykitUpgradeButton.setOnClickListener { buyUpgrade(4) }
+        coolingUpgradeButton.setOnClickListener { buyUpgrade(5) }
         nextCarButton.setOnClickListener { buyOrSwitchCar() }
     }
 
@@ -183,10 +187,21 @@ class ClickerActivity : AppCompatActivity() {
 
             // RPM rises from individual throttle taps and smoothly falls back
             // toward idle when the player stops tapping.
+            val idleRpm = 900 + engineLevels[activeCar] * 35
             if (now - lastRevAt > 180L) {
-                val idleRpm = 900 + engineLevels[activeCar] * 35
                 rpm = if (rpm > idleRpm) max(idleRpm, rpm - 420) else idleRpm
-                temperature = max(35, temperature - 2)
+            }
+
+            // Heat is generated continuously in proportion to engine RPM.
+            // Cooling upgrades reduce heat generation and improve cooldown.
+            val cooling = coolingLevels[activeCar]
+            if (rpm > idleRpm + 250) {
+                val rpmLoad = ((rpm - idleRpm) / 1_000.0).coerceAtLeast(0.0)
+                val rawHeat = (rpmLoad * (1.0 + turboLevels[activeCar] * 0.10)).toInt().coerceAtLeast(1)
+                val heatReduction = (1.0 - cooling * 0.075).coerceAtLeast(0.25)
+                temperature = (temperature + (rawHeat * heatReduction).toInt().coerceAtLeast(1)).coerceAtMost(125)
+            } else {
+                temperature = max(28, temperature - (1 + cooling))
             }
 
             if (temperature >= 112) {
@@ -267,7 +282,10 @@ class ClickerActivity : AppCompatActivity() {
         }
 
         // Every tap adds heat, including on the completely stock starter car.
-        temperature = (temperature + 8 + turboLevels[activeCar] * 2).coerceAtMost(125)
+        // A throttle tap adds an RPM-dependent burst of heat; better cooling dampens it.
+        val tapHeat = (rpm / 1_500).coerceAtLeast(1) + turboLevels[activeCar] / 2
+        val tapHeatReduction = (1.0 - coolingLevels[activeCar] * 0.075).coerceAtLeast(0.25)
+        temperature = (temperature + (tapHeat * tapHeatReduction).toInt().coerceAtLeast(1)).coerceAtMost(125)
         if (temperature >= 112) {
             overheated = true
             engineOn = false
@@ -346,7 +364,8 @@ class ClickerActivity : AppCompatActivity() {
             1 -> ecuLevels[activeCar]
             2 -> turboLevels[activeCar]
             3 -> nosLevels[activeCar]
-            else -> bodyStages[activeCar]
+            4 -> bodyStages[activeCar]
+            else -> coolingLevels[activeCar]
         }
         val maxLevel = if (type == 4) 2 else if (type == 3) 1 else 10
         if (level >= maxLevel) {
@@ -365,6 +384,7 @@ class ClickerActivity : AppCompatActivity() {
             2 -> turboLevels[activeCar]++
             3 -> nosLevels[activeCar]++
             4 -> bodyStages[activeCar]++
+            5 -> coolingLevels[activeCar]++
         }
         saveState()
         render()
@@ -457,6 +477,8 @@ class ClickerActivity : AppCompatActivity() {
             getString(R.string.ug_nos_upgrade_level, nosLevels[activeCar], upgradeCost(3, nosLevels[activeCar]))
         bodykitUpgradeButton.text = if (bodyStages[activeCar] >= 2) getString(R.string.ug_body_max) else
             getString(R.string.ug_body_level, bodyStages[activeCar] + 1, upgradeCost(4, bodyStages[activeCar]))
+        coolingUpgradeButton.text = if (coolingLevels[activeCar] >= 10) getString(R.string.ug_cooling_max) else
+            getString(R.string.ug_cooling_level, coolingLevels[activeCar], upgradeCost(5, coolingLevels[activeCar]))
 
         val next = (0 until cars.size).firstOrNull { !owned[it] }
         if (next == null) {
@@ -492,6 +514,7 @@ class ClickerActivity : AppCompatActivity() {
             turboLevels[i] = p.getInt("turbo_" + i, 0).coerceIn(0, 10)
             nosLevels[i] = p.getInt("nos_" + i, 0).coerceIn(0, 1)
             bodyStages[i] = p.getInt("body_" + i, 0).coerceIn(0, 2)
+            coolingLevels[i] = p.getInt("cooling_" + i, 0).coerceIn(0, 10)
         }
         if (!owned[activeCar]) activeCar = 0
     }
@@ -508,6 +531,7 @@ class ClickerActivity : AppCompatActivity() {
                 putInt("turbo_" + i, turboLevels[i])
                 putInt("nos_" + i, nosLevels[i])
                 putInt("body_" + i, bodyStages[i])
+                putInt("cooling_" + i, coolingLevels[i])
             }
             apply()
         }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clickerScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#080B10"
@@ -58,6 +59,50 @@
             android:textStyle="bold"
             android:letterSpacing="0.12"
             android:background="#0D131B" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:orientation="horizontal"
+            android:layout_marginTop="5dp">
+
+            <Button
+                android:id="@+id/navRide"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginEnd="3dp"
+                android:text="@string/ug_nav_ride"
+                android:textColor="#20C8E8"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:background="@drawable/clicker_button_cyan" />
+
+            <Button
+                android:id="@+id/navTuning"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
+                android:text="@string/ug_nav_tuning"
+                android:textColor="#F1F2EF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:background="@drawable/clicker_button_dark" />
+
+            <Button
+                android:id="@+id/navEvent"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="3dp"
+                android:text="@string/ug_nav_event"
+                android:textColor="#F1F2EF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:background="@drawable/clicker_button_dark" />
+        </LinearLayout>
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -227,6 +272,7 @@
             android:background="@drawable/clicker_button_cyan" />
 
         <TextView
+            android:id="@+id/tuningHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/ug_tuning_header"

@@ -207,7 +207,7 @@ class ClickerActivity : AppCompatActivity() {
 
         if (raidState == 1) {
             val secondsLeft = ((raidDeadline - now + 999L) / 1_000L).coerceAtLeast(0L)
-            raidDialogText?.text = getString(R.string.ug_raid_warning) + "\\n" + secondsLeft
+            raidDialogText?.text = getString(R.string.ug_raid_warning) + "\n" + secondsLeft
         }
 
         if (raidState == 1 && now >= raidDeadline) {

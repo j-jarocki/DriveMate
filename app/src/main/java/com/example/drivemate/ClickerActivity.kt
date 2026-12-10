@@ -312,10 +312,12 @@ class ClickerActivity : AppCompatActivity() {
     private fun showRaidDialog() {
         if (raidDialog?.isShowing == true) return
         val dialog = Dialog(this)
+        val density = resources.displayMetrics.density
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(36, 48, 36, 48)
+            setPadding((24 * density).toInt(), (28 * density).toInt(),
+                (24 * density).toInt(), (28 * density).toInt())
             setBackgroundColor(Color.rgb(10, 14, 22))
         }
         val eventCar = ImageView(this).apply {
@@ -336,7 +338,7 @@ class ClickerActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             textSize = 18f
             gravity = Gravity.CENTER
-            setPadding(0, 28, 0, 28)
+            setPadding(0, (20 * density).toInt(), 0, (20 * density).toInt())
         }
         val kill = Button(this).apply {
             text = getString(R.string.ug_kill_engine)
@@ -350,7 +352,7 @@ class ClickerActivity : AppCompatActivity() {
                 raidDialogText?.text = getString(R.string.ug_raid_engine_off)
             }
         }
-        panel.addView(eventCar, LinearLayout.LayoutParams(-1, 0, 1f))
+        panel.addView(eventCar, LinearLayout.LayoutParams(-1, (170 * density).toInt()))
         panel.addView(headline, LinearLayout.LayoutParams(-1, -2))
         panel.addView(message, LinearLayout.LayoutParams(-1, -2))
         panel.addView(kill, LinearLayout.LayoutParams(-1, -2))

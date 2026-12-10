@@ -479,7 +479,7 @@ class ClickerActivity : AppCompatActivity() {
         render()
     }
 
-    private fun randomRaidDelay() = Random.nextLong(45_000L, 76_000L)
+    private fun randomRaidDelay() = Random.nextLong(180_000L, 300_001L)
 
     private fun render() {
         val car = cars[activeCar]

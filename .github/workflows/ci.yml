@@ -2,9 +2,9 @@ name: DriveMate CI
 
 on:
   push:
-    branches: [main, upgrading-agent-ai, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening, feature/agent-ai-finalization, feature/agent-ai-finalization-clean, feature/tailscale-android]
+    branches: [main, upgrading-agent-ai, feature/underground-mvp, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening, feature/agent-ai-finalization, feature/agent-ai-finalization-clean, feature/tailscale-android]
   pull_request:
-    branches: [main, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening]
+    branches: [main, feature/underground-mvp, feature/ai-agent, feature/upgrading-agent-ai, feature/agent-ai-hardening]
   workflow_dispatch:
 
 jobs:

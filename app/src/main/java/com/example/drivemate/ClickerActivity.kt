@@ -3,6 +3,12 @@ package com.example.drivemate
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
+import android.view.Gravity
+import android.app.Dialog
+import android.view.WindowManager
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.widget.LinearLayout
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -57,6 +63,8 @@ class ClickerActivity : AppCompatActivity() {
     private var statusMessage = 0
     private var repProgress = 0L
     private var loop: Job? = null
+    private var raidDialog: Dialog? = null
+    private var raidDialogText: TextView? = null
 
     private lateinit var cashText: TextView
     private lateinit var repText: TextView
@@ -113,21 +121,7 @@ class ClickerActivity : AppCompatActivity() {
     }
 
     private fun setupActions() {
-        throttleButton.setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    throttleHeld = true
-                    render()
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    throttleHeld = false
-                    render()
-                    true
-                }
-                else -> true
-            }
-        }
+        throttleButton.setOnClickListener { earnFromClick() }
         engineButton.setOnClickListener {
             if (raidState == 2) {
                 toast(R.string.ug_wait_patrol)
@@ -196,7 +190,6 @@ class ClickerActivity : AppCompatActivity() {
                 temperature += 2 + turboLevels[activeCar]
             } else {
                 rpm = 900 + engineLevels[activeCar] * 35
-                cash += (1 + turboLevels[activeCar] / 2).toLong()
                 temperature = max(35, temperature - 2)
             }
             if (temperature >= 112) {
@@ -225,15 +218,20 @@ class ClickerActivity : AppCompatActivity() {
             }
             raidState = 2
             patrolEnd = now + 8_000L
+            raidDialogText?.text = getString(if (engineOn) R.string.ug_raid_failed else R.string.ug_raid_success)
         } else if (raidState == 2 && now >= patrolEnd) {
             raidState = 0
             statusMessage = 5
+            raidDialog?.dismiss()
+            raidDialog = null
+            raidDialogText = null
             nextRaidAt = now + randomRaidDelay()
         } else if (raidState == 0 && now >= nextRaidAt) {
             if (engineOn) {
                 raidState = 1
                 raidDeadline = now + 6_000L
                 statusMessage = 6
+                showRaidDialog()
             } else {
                 nextRaidAt = now + 12_000L
             }
@@ -241,6 +239,76 @@ class ClickerActivity : AppCompatActivity() {
 
         saveState()
         render()
+    }
+
+    private fun earnFromClick() {
+        if (!engineOn || overheated || raidState != 0) return
+        val now = System.currentTimeMillis()
+        val nosActive = now < nosUntil
+        rpm = minOf(7_500, 2_500 + engineLevels[activeCar] * 380 +
+            ecuLevels[activeCar] * 170 + turboLevels[activeCar] * 260 + if (nosActive) 900 else 0)
+        val multiplier = 1.0 + ecuLevels[activeCar] * 0.18 + turboLevels[activeCar] * 0.35 +
+            if (nosActive) 1.0 else 0.0
+        val earned = max(1, (rpm / 1_000.0 * multiplier).toInt()).toLong()
+        cash += earned
+        repProgress += earned
+        while (repProgress >= 150L) { rep++; repProgress -= 150L }
+        // Every rev heats the engine, including the completely stock starter car.
+        temperature = (temperature + 8 + turboLevels[activeCar] * 2).coerceAtMost(125)
+        if (temperature >= 112) {
+            overheated = true
+            engineOn = false
+            rpm = 0
+            toast(R.string.ug_overheat)
+        }
+        saveState()
+        render()
+    }
+
+    private fun showRaidDialog() {
+        if (raidDialog?.isShowing == true) return
+        val dialog = Dialog(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(36, 48, 36, 48)
+            setBackgroundColor(Color.rgb(10, 14, 22))
+        }
+        val headline = TextView(this).apply {
+            text = getString(R.string.ug_police_popup_title)
+            setTextColor(Color.rgb(255, 65, 75))
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        val message = TextView(this).apply {
+            text = getString(R.string.ug_raid_warning)
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setPadding(0, 28, 0, 28)
+        }
+        val kill = Button(this).apply {
+            text = getString(R.string.ug_kill_engine)
+            setOnClickListener {
+                engineOn = false
+                throttleHeld = false
+                rpm = 0
+                render()
+                raidDialogText?.text = getString(R.string.ug_raid_success)
+            }
+        }
+        panel.addView(headline, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(message, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(kill, LinearLayout.LayoutParams(-1, -2))
+        dialog.setContentView(panel)
+        dialog.setCancelable(false)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
+        dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.rgb(10, 14, 22)))
+        raidDialog = dialog
+        raidDialogText = message
     }
 
     private fun activateNos() {
@@ -343,7 +411,7 @@ class ClickerActivity : AppCompatActivity() {
             else -> R.drawable.nissan_350z
         }
         carImage.setImageResource(if (artId != 0) artId else fallback)
-        carImage.alpha = if (engineOn) 1.0f else 0.58f
+        carImage.alpha = 1.0f
 
         val power = car.basePower + (engineLevels[activeCar] - 1) * 12 +
             (ecuLevels[activeCar] - 1) * 8 + turboLevels[activeCar] * 22
@@ -356,8 +424,7 @@ class ClickerActivity : AppCompatActivity() {
         throttleButton.alpha = if (throttleButton.isEnabled) 1f else 0.45f
         engineButton.text = getString(if (engineOn) R.string.ug_kill_engine else R.string.ug_start_engine)
         engineButton.isEnabled = raidState != 2 && (!overheated || engineOn)
-        nosButton.isEnabled = nosLevels[activeCar] > 0 && engineOn &&
-            System.currentTimeMillis() >= nosCooldownUntil && raidState == 0
+        nosButton.isEnabled = true
         nosButton.text = if (System.currentTimeMillis() < nosUntil)
             getString(R.string.ug_nos_active) else getString(R.string.ug_nos)
 

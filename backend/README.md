@@ -98,6 +98,15 @@ RAG is optional. When configured, the backend sends bounded retrieval requests t
 
 Follow the setup scripts and configuration templates in the repository for the deployment you control. Keep service credentials in local environment files or a secrets manager. Generated indexes and local reports are runtime artifacts and should not be committed unless a specific, reviewed fixture is required.
 
+The deployment scripts take network-specific values as parameters instead of storing private addresses in source control. Run them from the `backend` directory:
+
+```powershell
+.\scripts\setup_rag_pc.ps1 -AllowedClientAddress "BACKEND_PRIVATE_IP" -ServiceAddress "http://RAG_HOST:8100"
+.\scripts\configure_asus_backend.ps1 -OllamaBaseUrl "http://OLLAMA_HOST:11434" -RagServiceUrl "http://RAG_HOST:8100" -AllowedClientAddress "PHONE_OR_CLIENT_IP"
+```
+
+The scripts prompt for the shared RAG key when it is not supplied. Replace the example host values with addresses from your own private deployment.
+
 ## Safeguards and limitations
 
 - Only explicitly allowlisted tools may be called.

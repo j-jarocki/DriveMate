@@ -112,4 +112,6 @@
     <string name="clicker_car_beater">BEATER</string>
     <string name="clicker_car_street">STREET COMPACT</string>
     <string name="clicker_car_wangan">WANGAN SPEC</string>
+    <string name="ug_cooling_level">CHŁODZENIE L%1$d  •  %2$d $</string>
+    <string name="ug_cooling_max">CHŁODZENIE MAKS.</string>
 </resources>

@@ -172,7 +172,7 @@
             android:textSize="17sp"
             android:textStyle="bold"
             android:letterSpacing="0.08"
-            android:backgroundTint="#D96B27" />
+            android:background="@drawable/clicker_button_primary" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -189,7 +189,7 @@
                 android:text="@string/ug_kill_engine"
                 android:textColor="#EAF0F4"
                 android:textSize="12sp"
-                android:backgroundTint="#263544" />
+                android:background="@drawable/clicker_button_dark" />
 
             <Button
                 android:id="@+id/nosButton"
@@ -200,7 +200,7 @@
                 android:text="@string/ug_nos"
                 android:textColor="#20C8E8"
                 android:textSize="12sp"
-                android:backgroundTint="#172C3A" />
+                android:background="@drawable/clicker_button_cyan" />
         </LinearLayout>
 
         <TextView
@@ -224,7 +224,7 @@
             android:textSize="13sp"
             android:textStyle="bold"
             android:letterSpacing="0.04"
-            android:backgroundTint="#176A86" />
+            android:background="@drawable/clicker_button_cyan" />
 
         <TextView
             android:layout_width="match_parent"
@@ -249,7 +249,7 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="4dp"
                 android:textSize="11sp"
-                android:backgroundTint="#17232F"
+                android:background="@drawable/clicker_button_dark"
                 android:textColor="#F1F2EF" />
 
             <Button

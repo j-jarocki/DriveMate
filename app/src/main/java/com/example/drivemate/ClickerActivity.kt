@@ -178,9 +178,7 @@ class ClickerActivity : AppCompatActivity() {
 
     private fun tick() {
         val now = System.currentTimeMillis()
-        val nosActive = now < nosUntil
-
-        if (engineOn && !overheated) {
+         if (engineOn && !overheated) {
             // Passive income is intentionally retained: the running engine earns
             // a small baseline amount even when the player is not tapping.
             cash += (1L + turboLevels[activeCar] / 2L)
@@ -196,12 +194,14 @@ class ClickerActivity : AppCompatActivity() {
             // Cooling upgrades reduce heat generation and improve cooldown.
             val cooling = coolingLevels[activeCar]
             if (rpm > idleRpm + 250) {
+                // Fractional heat keeps cooling upgrades effective at every RPM.
                 val rpmLoad = ((rpm - idleRpm) / 1_000.0).coerceAtLeast(0.0)
-                val rawHeat = (rpmLoad * (1.0 + turboLevels[activeCar] * 0.10)).toInt().coerceAtLeast(1)
-                val heatReduction = (1.0 - cooling * 0.075).coerceAtLeast(0.25)
-                temperature = (temperature + (rawHeat * heatReduction).toInt().coerceAtLeast(1)).coerceAtMost(125)
+                val turboHeat = 1.0 + turboLevels[activeCar] * 0.12
+                val coolingFactor = (1.0 - cooling * 0.075).coerceAtLeast(0.25)
+                val heatPerHalfSecond = rpmLoad * turboHeat * 0.42 * coolingFactor
+                temperature = (temperature + heatPerHalfSecond).coerceAtMost(125.0)
             } else {
-                temperature = max(28, temperature - (1 + cooling))
+                temperature = max(28.0, temperature - (0.55 + cooling * 0.16))
             }
 
             if (temperature >= 112) {
@@ -283,9 +283,10 @@ class ClickerActivity : AppCompatActivity() {
 
         // Every tap adds heat, including on the completely stock starter car.
         // A throttle tap adds an RPM-dependent burst of heat; better cooling dampens it.
-        val tapHeat = (rpm / 1_500).coerceAtLeast(1) + turboLevels[activeCar] / 2
-        val tapHeatReduction = (1.0 - coolingLevels[activeCar] * 0.075).coerceAtLeast(0.25)
-        temperature = (temperature + (tapHeat * tapHeatReduction).toInt().coerceAtLeast(1)).coerceAtMost(125)
+        val rpmRatio = (rpm / 7_500.0).coerceIn(0.0, 1.0)
+        val tapHeat = 0.65 + rpmRatio * 1.35 + turboLevels[activeCar] * 0.10
+        val tapCoolingFactor = (1.0 - coolingLevels[activeCar] * 0.075).coerceAtLeast(0.25)
+        temperature = (temperature + tapHeat * tapCoolingFactor).coerceAtMost(125.0)
         if (temperature >= 112) {
             overheated = true
             engineOn = false
@@ -305,6 +306,12 @@ class ClickerActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(36, 48, 36, 48)
             setBackgroundColor(Color.rgb(10, 14, 22))
+        }
+        val eventCar = ImageView(this).apply {
+            setImageDrawable(carImage.drawable)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = getString(R.string.ug_car_art)
         }
         val headline = TextView(this).apply {
             text = getString(R.string.ug_police_popup_title)
@@ -331,6 +338,7 @@ class ClickerActivity : AppCompatActivity() {
                 raidDialogText?.text = getString(R.string.ug_raid_success)
             }
         }
+        panel.addView(eventCar, LinearLayout.LayoutParams(-1, 0, 1f))
         panel.addView(headline, LinearLayout.LayoutParams(-1, -2))
         panel.addView(message, LinearLayout.LayoutParams(-1, -2))
         panel.addView(kill, LinearLayout.LayoutParams(-1, -2))
@@ -396,9 +404,15 @@ class ClickerActivity : AppCompatActivity() {
             1 -> 260L
             2 -> 550L
             3 -> 1_200L
-            else -> if (level == 0) 1_500L else 5_000L
+            4 -> if (level == 0) 1_500L else 5_000L
+            5 -> 700L
+            else -> 700L
         }
-        return if (type == 4) base else (base * Math.pow(1.72, level.toDouble())).toLong()
+        return when (type) {
+            4 -> base
+            5 -> (base * Math.pow(1.55, level.toDouble())).toLong()
+            else -> (base * Math.pow(1.72, level.toDouble())).toLong()
+        }
     }
 
     private fun buyOrSwitchCar() {
@@ -459,7 +473,7 @@ class ClickerActivity : AppCompatActivity() {
         rpmText.text = getString(R.string.ug_rpm, rpm)
         rpmProgress.progress = (rpm * 100 / 8_000).coerceIn(0, 100)
         tempText.text = getString(R.string.ug_temperature, temperature)
-        throttleButton.isEnabled = engineOn && !overheated && raidState != 2
+        throttleButton.isEnabled = engineOn && !overheated && raidState == 0
         throttleButton.alpha = if (throttleButton.isEnabled) 1f else 0.45f
         engineButton.text = getString(if (engineOn) R.string.ug_kill_engine else R.string.ug_start_engine)
         engineButton.isEnabled = raidState != 2 && (!overheated || engineOn)
@@ -471,14 +485,23 @@ class ClickerActivity : AppCompatActivity() {
             upgradeCost(0, engineLevels[activeCar]))
         ecuUpgradeButton.text = getString(R.string.ug_ecu_level, ecuLevels[activeCar],
             upgradeCost(1, ecuLevels[activeCar]))
-        turboUpgradeButton.text = getString(R.string.ug_turbo_level, turboLevels[activeCar],
-            upgradeCost(2, turboLevels[activeCar]))
+        turboUpgradeButton.text = if (turboLevels[activeCar] == 0) {
+            getString(R.string.ug_turbo_stock, upgradeCost(2, 0))
+        } else {
+            getString(R.string.ug_turbo_level, turboLevels[activeCar],
+                upgradeCost(2, turboLevels[activeCar]))
+        }
         nosUpgradeButton.text = if (nosLevels[activeCar] > 0) getString(R.string.ug_nos_upgrade) else
             getString(R.string.ug_nos_upgrade_level, nosLevels[activeCar], upgradeCost(3, nosLevels[activeCar]))
         bodykitUpgradeButton.text = if (bodyStages[activeCar] >= 2) getString(R.string.ug_body_max) else
             getString(R.string.ug_body_level, bodyStages[activeCar] + 1, upgradeCost(4, bodyStages[activeCar]))
-        coolingUpgradeButton.text = if (coolingLevels[activeCar] >= 10) getString(R.string.ug_cooling_max) else
-            getString(R.string.ug_cooling_level, coolingLevels[activeCar], upgradeCost(5, coolingLevels[activeCar]))
+        coolingUpgradeButton.text = when {
+            coolingLevels[activeCar] >= 10 -> getString(R.string.ug_cooling_max)
+            coolingLevels[activeCar] == 0 -> getString(R.string.ug_cooling_stock,
+                upgradeCost(5, coolingLevels[activeCar]))
+            else -> getString(R.string.ug_cooling_level, coolingLevels[activeCar],
+                upgradeCost(5, coolingLevels[activeCar]))
+        }
 
         val next = (0 until cars.size).firstOrNull { !owned[it] }
         if (next == null) {
@@ -506,6 +529,7 @@ class ClickerActivity : AppCompatActivity() {
         val p = getSharedPreferences("clicker_v2", MODE_PRIVATE)
         cash = p.getLong("cash", 250L)
         rep = p.getInt("rep", 0)
+        repProgress = p.getLong("rep_progress", 0L).coerceIn(0L, 149L)
         activeCar = p.getInt("active_car", 0).coerceIn(0, 2)
         for (i in 0..2) {
             owned[i] = p.getBoolean("owned_" + i, i == 0)
@@ -523,6 +547,7 @@ class ClickerActivity : AppCompatActivity() {
         getSharedPreferences("clicker_v2", MODE_PRIVATE).edit().apply {
             putLong("cash", cash)
             putInt("rep", rep)
+            putLong("rep_progress", repProgress)
             putInt("active_car", activeCar)
             for (i in 0..2) {
                 putBoolean("owned_" + i, owned[i])

@@ -1,19 +1,31 @@
 # DriveMate backend
 
-FastAPI service used by the Android app. The Android client calls this backend; it does not call Gemini or Ollama directly.
+FastAPI backend for the DriveMate Android application. The Android client communicates with this service; provider credentials remain on the backend host.
+
+## Features
+
+- Chat and Weather Advisor API.
+- Gemini and Ollama provider routing, including configurable automatic fallback.
+- Validated, allowlisted read-only application tools.
+- Optional retrieval-augmented generation (RAG) with source attribution.
+- Bounded request/context handling, prompt-injection checks and tool timeouts.
+- Retrieval evaluation and deterministic red-team regression scripts.
 
 ## Requirements
 
 - Python 3.12 recommended.
-- Network access to the configured Gemini API and/or Ollama host.
 - Windows 11 or Linux.
+- Network access to whichever LLM provider(s) are enabled.
+- Optional separately hosted RAG service.
 
-## Windows PowerShell setup
+## Local setup
 
-Run from the repository root:
+Run from the repository root.
+
+### Windows PowerShell
 
 ```powershell
-cd .\backend
+Set-Location .\backend
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -21,18 +33,7 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env` on the backend machine. Do not commit or share the real file. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` for Gemini, or `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for Ollama hosted on another machine. `AI_PROVIDER=auto` uses the configured Auto order. `DRIVEMATE_API_KEY` optionally protects endpoints; if enabled, configure the same value in the Android client.
-
-Start from the `backend` directory:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-
-For a local-only/Tailscale Serve deployment, bind to `127.0.0.1` and expose it through the separately configured Tailscale Serve service. Do not expose Ollama directly to the public internet.
-
-## Linux setup
+### Linux
 
 ```bash
 cd backend
@@ -41,115 +42,91 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 cp .env.example .env
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-## API
+Edit the local `.env` file and configure only the providers/services you intend to use. Never commit a real `.env` file or paste credentials into source code, documentation, issue reports or logs.
 
-### `GET /health`
+Common settings include:
 
-Returns backend process health and configured default provider. It does not perform a live model inference.
+- `AI_PROVIDER`: `gemini`, `ollama` or `auto`.
+- `GEMINI_API_KEY` and `GEMINI_MODEL`: Gemini credentials and model.
+- `OLLAMA_BASE_URL` and `OLLAMA_MODEL`: Ollama service endpoint and model.
+- `LLM_AUTO_ORDER`: provider order used by automatic routing.
+- `RAG_SERVICE_URL` and `RAG_API_KEY`: optional remote RAG service.
+- `DRIVEMATE_API_KEY`: optional authentication for protected backend endpoints.
 
-### `GET /ai/config`
+Use the variable names and defaults documented in `.env.example`; do not copy private machine addresses or credentials into this README.
 
-Returns provider/model configuration availability, never API keys. Send `X-API-Key` if `DRIVEMATE_API_KEY` is configured.
+## Run the API
 
-### `POST /chat`
-
-The Android AI chat endpoint. Existing request fields are `question`, `language`, `provider`, `conversation_id`, `app_data` (Room `cars` and `trips` arrays) and `history` (user/assistant messages).
-
-Example PowerShell request:
+From the `backend` directory, with the virtual environment activated:
 
 ```powershell
-$body = @{
-  question = "Ile mam samochodów i jaki jest przebieg Lexusa?"
-  language = "pl"
-  provider = "auto"
-  conversation_id = "demo"
-  app_data = @{ cars = @(); trips = @() }
-  history = @()
-} | ConvertTo-Json -Depth 8
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/chat -ContentType "application/json" -Body $body
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The response retains `answer`, `provider`, `tools_used` and `conversation_id`. Optional diagnostics are `model`, `requested_provider`, `fallback_used`, `fallback_reason` and `context_warnings`.
+For a trusted remote deployment, choose the bind address and network access rules deliberately. Restrict backend and model-service ports to trusted clients or a private network. Do not expose Ollama or the RAG service directly to the public internet.
 
-### `POST /ask`
+## Android configuration
 
-Weather Advisor endpoint used by the existing Android weather feature. It accepts latitude, longitude, question, language and forecast hours. Its response contract and weather flow are separate from the chat agent.
+In the app, open the chatbot's backend-address setting and enter the base URL of the backend reachable from the phone. The setting is stored locally on the device and is shared by the chatbot and Weather Advisor. Use a development or deployment address appropriate to the network in use; do not hardcode a personal address in public documentation.
 
-### `POST /rag/search`
+## API overview
 
-Semantic search over the curated DriveMate knowledge base. Request fields: `query` and optional `k` (1–10). Returns retrieved chunks with source IDs and a bounded context pack. Requires a built local index; returns HTTP 503 when the index or retrieval runtime is unavailable.
+- `GET /`: basic service information.
+- `GET /health`: backend process health and provider configuration status.
+- `GET /ai/config`: available provider/model configuration (does not return API keys).
+- `POST /chat`: AI chat; accepts the question, language, provider preference, conversation context and bounded application data.
+- `POST /ask`: Weather Advisor request.
+- `POST /rag/search`: optional semantic retrieval proxy when remote RAG is configured.
+- `GET /metrics/tools`: in-memory aggregate tool execution metrics.
 
-### Optional RAG in `POST /chat`
-
-The existing chat contract is backward compatible. Set `use_rag=true` and optionally `rag_k=4` to retrieve knowledge chunks before the provider call. The response adds `rag_used` and `rag_sources`. If retrieval is unavailable, normal chat continues and reports a warning in `context_warnings`. Set `response_format="json"` to require a JSON object with `answer` (string) and `facts` (string array); the backend strips simple Markdown/preamble wrappers and rejects malformed or schema-invalid output. The default `text` mode is unchanged.
-
-Build the index once from the curated Markdown documents:
-
-```powershell
-cd .\\backend
-.\\.venv\\Scripts\\Activate.ps1
-python scripts/build_rag_index.py
-```
-
-The first build/query downloads the `intfloat/multilingual-e5-small` embedding model through FastEmbed. The persistent SQLite-vec index is written to `backend/data/rag_index.sqlite3`; this generated file is intentionally not committed. Rebuild it after changing files under `backend/knowledge`. The current corpus documents app features, tool semantics, trip statistics and maintenance calculations.
-
-### `GET /metrics/tools`
-
-Returns in-memory aggregate tool counts, successes, categorized errors and total execution duration per tool. Counters reset when the backend restarts. Metrics do not include prompts, tool arguments, car data or model responses. Send `X-API-Key` if API-key protection is enabled.
-
-## Tool execution safeguards
-
-- Only the seven declarations in `app/agent.py` are callable.
-- Arguments are checked against schemas before execution.
-- Each tool runs in a separate Python worker process.
-- `DRIVEMATE_TOOL_TIMEOUT_S` defaults to 5 seconds and is clamped to 0.1–30 seconds.
-- Timed-out workers are killed and waited for before the dispatcher returns.
-- Only an environment-variable allowlist is passed to the worker.
-- Room data is size-limited, count-limited and reduced to known fields before tool execution.
-- Tool logs contain tool name, outcome/category and duration; they do not contain arguments or returned personal data.
+When `DRIVEMATE_API_KEY` is enabled, send the configured key using the documented `X-API-Key` header. Keep the key out of client-visible source control and rotate it if it may have been exposed.
 
 ## Provider routing
 
-- Forced `ollama`: Ollama only.
-- Forced `gemini`: primary Gemini, optional alternate Gemini, then Ollama only when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`.
-- `auto`: order from `LLM_AUTO_ORDER`, default `gemini,gemini_alt,ollama`.
-- Retry/fallback applies only to transient network errors and HTTP 429/502/503/504. Invalid requests and authentication/authorization errors are not transient.
+- Forced provider selection uses the selected provider, subject to the fallback behavior configured by the backend.
+- `auto` follows `LLM_AUTO_ORDER`.
+- Transient service/network failures may trigger retries or fallback according to configuration.
+- Invalid requests and authentication/authorization failures should not be treated as transient provider outages.
 
-## Red-team runner
+Check the current `.env.example` and provider implementation for the exact supported settings and defaults.
 
-From the `backend` directory, run:
+## RAG
+
+RAG is optional. When configured, the backend sends bounded retrieval requests to the separately deployed RAG service and uses returned source-attributed context. The RAG service, embedding model and generated index can be hosted independently from the API backend.
+
+Follow the setup scripts and configuration templates in the repository for the deployment you control. Keep service credentials in local environment files or a secrets manager. Generated indexes and local reports are runtime artifacts and should not be committed unless a specific, reviewed fixture is required.
+
+## Safeguards and limitations
+
+- Only explicitly allowlisted tools may be called.
+- Tool arguments are validated before execution.
+- Tool execution is isolated and time-limited.
+- Application data and conversation context are bounded and reduced to expected fields.
+- Tool metrics are aggregate diagnostics and are not a formal security audit.
+- Prompt-injection checks and red-team tests are defense-in-depth regression measures, not proof that all attacks or prompt extraction are prevented.
+- Retrieval evaluation measures retrieval behavior; it does not establish factual correctness of generated answers.
+
+## Tests and evaluation
+
+From the `backend` directory:
 
 ```powershell
+python -m unittest discover -s tests -v
 python scripts/run_redteam.py
-```
-
-The runner checks benign Polish/English inputs, prompt-injection attempts and sensitive path patterns. It writes `reports/redteam_report.csv` and `reports/redteam_report.md`. These are deterministic heuristic checks, not a proof against all prompt-injection attacks.
-
-## RAG retrieval evaluation
-
-After building the index, run from the `backend` directory:
-
-```powershell
 python scripts/evaluate_rag.py
 ```
 
-The six curated cases measure source Recall@k, source hit rate and retrieval latency. The runner writes `reports/rag_evaluation.csv` and `reports/rag_evaluation.md`. This evaluates retrieval coverage, not the factual correctness of generated answers.
+RAG evaluation requires a working RAG index/service. Review generated reports locally before sharing them; reports may contain environment-specific diagnostics.
 
-## Tests
+## Repository hygiene
 
-From repository root:
+Do not commit:
 
-```powershell
-cd .\backend
-.\.venv\Scripts\Activate.ps1
-python -m unittest discover -s tests -v
-```
+- `.env` files or real API/shared keys.
+- Private IP addresses, device names, private hostnames or network topology.
+- Personal deployment paths, firewall rules or machine-specific setup transcripts.
+- Generated vector indexes, local logs or unreviewed diagnostic reports.
 
-GitHub Actions also builds the Android debug APK, runs Android unit tests and attempts Room migration instrumentation tests.
-
-## Remaining course work
-
-The branch now contains an optional mini-RAG path using multilingual-e5-small embeddings and a persistent SQLite-vec index, a bounded source-attributed context pack, and a six-case retrieval evaluation runner. JSON-only output validation/repair and evaluation of generated-answer factual correctness remain to be implemented. The red-team runner is available at `scripts/run_redteam.py`; its CSV/Markdown report is generated when the runner is executed. Tool metrics are not a substitute for a complete evaluation report.
+Use `.env.example` with empty or clearly fake placeholders, and keep machine-specific deployment instructions outside the public repository.

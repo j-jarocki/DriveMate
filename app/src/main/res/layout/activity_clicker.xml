@@ -72,7 +72,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@color/underground_panel"
+            android:background="@drawable/ug_garage_backdrop"
             android:padding="10dp">
 
             <ImageView

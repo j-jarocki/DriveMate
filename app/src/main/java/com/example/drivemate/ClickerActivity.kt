@@ -51,6 +51,7 @@ class ClickerActivity : AppCompatActivity() {
 
     private var engineOn = true
     private var throttleHeld = false
+    private var lastRevAt = 0L
     private var overheated = false
     private var temperature = 42
     private var rpm = 900
@@ -130,9 +131,11 @@ class ClickerActivity : AppCompatActivity() {
             if (engineOn) {
                 engineOn = false
                 throttleHeld = false
+                lastRevAt = 0L
                 rpm = 0
             } else if (!overheated) {
                 engineOn = true
+                lastRevAt = 0L
                 rpm = 900
             } else {
                 toast(R.string.ug_overheat)
@@ -174,24 +177,18 @@ class ClickerActivity : AppCompatActivity() {
         val nosActive = now < nosUntil
 
         if (engineOn && !overheated) {
-            if (throttleHeld) {
-                rpm = minOf(7_500, 2_500 + engineLevels[activeCar] * 380 +
-                    ecuLevels[activeCar] * 170 + turboLevels[activeCar] * 260 +
-                    if (nosActive) 900 else 0)
-                val multiplier = 1.0 + ecuLevels[activeCar] * 0.18 +
-                    turboLevels[activeCar] * 0.35 + if (nosActive) 1.0 else 0.0
-                val earned = max(1, (rpm / 1_000.0 * multiplier).toInt()).toLong()
-                cash += earned
-                repProgress += earned
-                while (repProgress >= 150L) {
-                    rep++
-                    repProgress -= 150L
-                }
-                temperature += 2 + turboLevels[activeCar]
-            } else {
-                rpm = 900 + engineLevels[activeCar] * 35
+            // Passive income is intentionally retained: the running engine earns
+            // a small baseline amount even when the player is not tapping.
+            cash += (1L + turboLevels[activeCar] / 2L)
+
+            // RPM rises from individual throttle taps and smoothly falls back
+            // toward idle when the player stops tapping.
+            if (now - lastRevAt > 180L) {
+                val idleRpm = 900 + engineLevels[activeCar] * 35
+                rpm = if (rpm > idleRpm) max(idleRpm, rpm - 420) else idleRpm
                 temperature = max(35, temperature - 2)
             }
+
             if (temperature >= 112) {
                 overheated = true
                 engineOn = false
@@ -247,22 +244,34 @@ class ClickerActivity : AppCompatActivity() {
     }
 
     private fun earnFromClick() {
+        // Clicking the throttle earns money only while the engine is running.
         if (!engineOn || overheated || raidState != 0) return
+
         val now = System.currentTimeMillis()
         val nosActive = now < nosUntil
-        rpm = minOf(7_500, 2_500 + engineLevels[activeCar] * 380 +
-            ecuLevels[activeCar] * 170 + turboLevels[activeCar] * 260 + if (nosActive) 900 else 0)
-        val multiplier = 1.0 + ecuLevels[activeCar] * 0.18 + turboLevels[activeCar] * 0.35 +
-            if (nosActive) 1.0 else 0.0
+        val idleRpm = 900 + engineLevels[activeCar] * 35
+        val rpmGain = 620 + engineLevels[activeCar] * 35 +
+            ecuLevels[activeCar] * 25 + turboLevels[activeCar] * 45 +
+            if (nosActive) 180 else 0
+        rpm = minOf(7_500, max(idleRpm, rpm) + rpmGain)
+        lastRevAt = now
+
+        val multiplier = 1.0 + ecuLevels[activeCar] * 0.18 +
+            turboLevels[activeCar] * 0.35 + if (nosActive) 1.0 else 0.0
         val earned = max(1, (rpm / 1_000.0 * multiplier).toInt()).toLong()
         cash += earned
         repProgress += earned
-        while (repProgress >= 150L) { rep++; repProgress -= 150L }
-        // Every rev heats the engine, including the completely stock starter car.
+        while (repProgress >= 150L) {
+            rep++
+            repProgress -= 150L
+        }
+
+        // Every tap adds heat, including on the completely stock starter car.
         temperature = (temperature + 8 + turboLevels[activeCar] * 2).coerceAtMost(125)
         if (temperature >= 112) {
             overheated = true
             engineOn = false
+            throttleHeld = false
             rpm = 0
             toast(R.string.ug_overheat)
         }
@@ -298,6 +307,7 @@ class ClickerActivity : AppCompatActivity() {
             setOnClickListener {
                 engineOn = false
                 throttleHeld = false
+                lastRevAt = 0L
                 rpm = 0
                 render()
                 raidDialogText?.text = getString(R.string.ug_raid_success)

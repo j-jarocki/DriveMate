@@ -27,21 +27,21 @@ class ClickerActivity : AppCompatActivity() {
 
     private data class CarSpec(
         val nameRes: Int,
-        val artPrefix: String,
         val basePower: Int,
         val cashCost: Long,
         val repCost: Int
     )
 
     private val cars = listOf(
-        CarSpec(R.string.clicker_car_beater, "beater", 80, 0L, 0),
-        CarSpec(R.string.clicker_car_street, "street_compact", 145, 4_500L, 120),
-        CarSpec(R.string.clicker_car_wangan, "wangan_spec", 280, 22_000L, 500)
+        CarSpec(R.string.clicker_car_beater, 80, 0L, 0),
+        CarSpec(R.string.clicker_car_street, 145, 4_500L, 120),
+        CarSpec(R.string.clicker_car_wangan, 280, 22_000L, 500)
     )
 
     private var cash = 250L
     private var rep = 0
     private var activeCar = 0
+    private var lightsOn = false
     private val owned = booleanArrayOf(true, false, false)
     private val engineLevels = IntArray(3) { 1 }
     private val ecuLevels = IntArray(3) { 1 }
@@ -76,6 +76,8 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var carNameText: TextView
     private lateinit var stageText: TextView
     private lateinit var carImage: ImageView
+    private lateinit var carArtworkPlaceholder: TextView
+    private lateinit var lightsButton: Button
     private lateinit var powerText: TextView
     private lateinit var rpmText: TextView
     private lateinit var rpmProgress: ProgressBar
@@ -110,6 +112,8 @@ class ClickerActivity : AppCompatActivity() {
         carNameText = findViewById(R.id.carNameText)
         stageText = findViewById(R.id.stageText)
         carImage = findViewById(R.id.carImage)
+        carArtworkPlaceholder = findViewById(R.id.carArtworkPlaceholder)
+        lightsButton = findViewById(R.id.lightsButton)
         powerText = findViewById(R.id.powerText)
         rpmText = findViewById(R.id.rpmText)
         rpmProgress = findViewById(R.id.rpmProgress)
@@ -150,6 +154,11 @@ class ClickerActivity : AppCompatActivity() {
             render()
         }
         nosButton.setOnClickListener { activateNos() }
+        lightsButton.setOnClickListener {
+            lightsOn = !lightsOn
+            saveState()
+            render()
+        }
         engineUpgradeButton.setOnClickListener { buyUpgrade(0) }
         ecuUpgradeButton.setOnClickListener { buyUpgrade(1) }
         turboUpgradeButton.setOnClickListener { buyUpgrade(2) }
@@ -492,15 +501,24 @@ class ClickerActivity : AppCompatActivity() {
             else -> getString(R.string.ug_rank_nobody)
         }
         carNameText.text = getString(car.nameRes)
-        stageText.text = getString(R.string.ug_stage, bodyStages[activeCar], getString(R.string.ug_bodykit))
-        val artName = car.artPrefix + "_s" + bodyStages[activeCar]
-        val artId = resources.getIdentifier(artName, "drawable", packageName)
-        val fallback = when (activeCar) {
-            0 -> R.drawable.opel_corsa
-            1 -> R.drawable.golf_gti
-            else -> R.drawable.nissan_350z
+        // Every PNG is a complete scene: car, garage background and lights.
+        // No separate background or car layer is composited at runtime.
+        val stageNumber = bodyStages[activeCar] + 1
+        stageText.text = getString(R.string.ug_stage, stageNumber, getString(R.string.ug_bodykit))
+        val carNumber = (activeCar + 1).toString().padStart(2, '0')
+        val lightVariant = if (lightsOn) "on" else "off"
+        val artworkName = "ug_car_${carNumber}_stage_${stageNumber}_lights_${lightVariant}"
+        val artworkId = resources.getIdentifier(artworkName, "drawable", packageName)
+        if (artworkId != 0) {
+            carImage.setImageResource(artworkId)
+            carArtworkPlaceholder.visibility = View.GONE
+        } else {
+            carImage.setImageDrawable(null)
+            carArtworkPlaceholder.visibility = View.VISIBLE
+            carArtworkPlaceholder.text = getString(R.string.ug_artwork_missing, stageNumber,
+                getString(if (lightsOn) R.string.ug_lights_on_short else R.string.ug_lights_off_short))
         }
-        carImage.setImageResource(if (artId != 0) artId else fallback)
+        lightsButton.text = getString(if (lightsOn) R.string.ug_lights_on else R.string.ug_lights_off)
         carImage.alpha = 1.0f
 
         val power = car.basePower + (engineLevels[activeCar] - 1) * 12 +
@@ -581,6 +599,7 @@ class ClickerActivity : AppCompatActivity() {
         rep = p.getInt("rep", 0)
         repProgress = p.getLong("rep_progress", 0L).coerceIn(0L, 149L)
         activeCar = p.getInt("active_car", 0).coerceIn(0, 2)
+        lightsOn = p.getBoolean("lights_on", false)
         for (i in 0..2) {
             owned[i] = p.getBoolean("owned_" + i, i == 0)
             engineLevels[i] = p.getInt("engine_" + i, 1).coerceIn(1, 10)
@@ -599,6 +618,7 @@ class ClickerActivity : AppCompatActivity() {
             putInt("rep", rep)
             putLong("rep_progress", repProgress)
             putInt("active_car", activeCar)
+            putBoolean("lights_on", lightsOn)
             for (i in 0..2) {
                 putBoolean("owned_" + i, owned[i])
                 putInt("engine_" + i, engineLevels[i])

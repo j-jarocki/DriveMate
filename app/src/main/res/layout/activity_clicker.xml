@@ -1,96 +1,228 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp"
-    android:gravity="center_horizontal"
-    android:background="@color/underground_bg">
+    android:background="@color/underground_bg"
+    android:fillViewport="true">
 
-    <TextView
-        android:id="@+id/moneyText"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textSize="28sp"
-        android:textStyle="bold"
-        android:text="0 $"
-        android:layout_marginBottom="10dp" />
+        android:orientation="vertical"
+        android:padding="16dp">
 
-    <ImageView
-        android:id="@+id/carImage"
-        android:layout_width="match_parent"
-        android:layout_height="200dp"
-        android:scaleType="fitCenter"
-        android:background="@android:color/transparent"
-        android:src="@drawable/opel_corsa"
-        android:layout_marginBottom="10dp" />
-
-    <Button
-        android:id="@+id/clickButton"
-        android:layout_width="match_parent"
-        android:layout_height="80dp"
-        android:text="@string/btn_click"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="10dp" />
-
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ug_title"
+            android:textColor="@color/underground_text"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.12" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:layout_marginTop="10dp"
+            android:background="@color/underground_panel"
+            android:padding="12dp">
 
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/cashText"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/tuning_header"
+                android:layout_weight="1"
                 android:textColor="@color/underground_blue_bright"
                 android:textStyle="bold"
-                android:textSize="16sp"
-                android:layout_marginBottom="8dp"/>
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/repText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/underground_text"
+                android:textStyle="bold"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/rankText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/underground_muted"
+            android:textStyle="bold"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp" />
+
+        <ImageView
+            android:id="@+id/carImage"
+            android:layout_width="match_parent"
+            android:layout_height="210dp"
+            android:layout_marginTop="4dp"
+            android:background="@color/underground_panel"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/ug_car_art" />
+
+        <TextView
+            android:id="@+id/carNameText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/underground_text"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:paddingTop="8dp" />
+
+        <TextView
+            android:id="@+id/stageText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/underground_blue_bright"
+            android:textStyle="bold"
+            android:paddingBottom="6dp" />
+
+        <TextView
+            android:id="@+id/powerText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/underground_muted"
+            android:textSize="12sp"
+            android:gravity="center"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:id="@+id/rpmText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/underground_text"
+            android:textSize="30sp"
+            android:textStyle="bold" />
+
+        <ProgressBar
+            android:id="@+id/rpmProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="10dp"
+            android:max="100"
+            android:progressTint="@color/underground_blue_bright"
+            android:progressBackgroundTint="@color/underground_line" />
+
+        <TextView
+            android:id="@+id/tempText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/underground_muted"
+            android:paddingTop="6dp"
+            android:paddingBottom="8dp" />
+
+        <Button
+            android:id="@+id/throttleButton"
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:text="@string/ug_hold_gas"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:backgroundTint="@color/underground_blue"
+            android:textColor="@android:color/white" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
 
             <Button
                 android:id="@+id/engineButton"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp" />
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:text="@string/ug_kill_engine"
+                android:backgroundTint="@color/underground_panel_alt"
+                android:textColor="@color/underground_text" />
 
             <Button
-                android:id="@+id/suspensionButton"
-                android:layout_width="match_parent"
+                android:id="@+id/nosButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp" />
-
-            <Button
-                android:id="@+id/nitroButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp" />
-
-            <Button
-                android:id="@+id/turboButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="2dp"
-                android:background="@color/underground_line"
-                android:layout_marginBottom="16dp"/>
-
-            <Button
-                android:id="@+id/nextCarButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:backgroundTint="@color/underground_blue"
-                android:textColor="@android:color/white"
-                android:layout_marginBottom="10dp" />
-
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:text="@string/ug_nos"
+                android:backgroundTint="@color/underground_panel_alt"
+                android:textColor="@color/underground_text" />
         </LinearLayout>
-    </ScrollView>
-</LinearLayout>
+
+        <TextView
+            android:id="@+id/eventText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/underground_panel"
+            android:textColor="@color/underground_blue_bright"
+            android:textStyle="bold"
+            android:padding="12dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ug_tuning_header"
+            android:textColor="@color/underground_blue_bright"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:paddingBottom="6dp" />
+
+        <Button
+            android:id="@+id/engineUpgradeButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:backgroundTint="@color/underground_panel_alt"
+            android:textColor="@color/underground_text" />
+
+        <Button
+            android:id="@+id/ecuUpgradeButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:backgroundTint="@color/underground_panel_alt"
+            android:textColor="@color/underground_text" />
+
+        <Button
+            android:id="@+id/turboUpgradeButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:backgroundTint="@color/underground_panel_alt"
+            android:textColor="@color/underground_text" />
+
+        <Button
+            android:id="@+id/nosUpgradeButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:backgroundTint="@color/underground_panel_alt"
+            android:textColor="@color/underground_text" />
+
+        <Button
+            android:id="@+id/bodykitUpgradeButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:backgroundTint="@color/underground_panel_alt"
+            android:textColor="@color/underground_text" />
+
+        <Button
+            android:id="@+id/nextCarButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/underground_blue"
+            android:textColor="@android:color/white" />
+
+    </LinearLayout>
+</ScrollView>

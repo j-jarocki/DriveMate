@@ -66,6 +66,8 @@ class ClickerActivity : AppCompatActivity() {
     private var repProgress = 0L
     private var lastClickEarned = 0L
     private var lastThrottleTapAt = 0L
+    private var lastUpgradeAt = 0L
+    private var lastUpgradeLabel = 0
     private var loop: Job? = null
     private var raidDialog: Dialog? = null
     private var raidDialogText: TextView? = null
@@ -381,6 +383,10 @@ class ClickerActivity : AppCompatActivity() {
     }
 
     private fun buyUpgrade(type: Int) {
+        if (raidState != 0) {
+            toast(R.string.ug_wait_patrol)
+            return
+        }
         val level = when (type) {
             0 -> engineLevels[activeCar]
             1 -> ecuLevels[activeCar]
@@ -400,6 +406,8 @@ class ClickerActivity : AppCompatActivity() {
             return
         }
         cash -= cost
+        lastUpgradeAt = System.currentTimeMillis()
+        lastUpgradeLabel = type
         when (type) {
             0 -> engineLevels[activeCar]++
             1 -> ecuLevels[activeCar]++
@@ -514,10 +522,12 @@ class ClickerActivity : AppCompatActivity() {
         nosButton.text = if (System.currentTimeMillis() < nosUntil)
             getString(R.string.ug_nos_active) else getString(R.string.ug_nos)
 
-        engineUpgradeButton.text = getString(R.string.ug_engine_level, engineLevels[activeCar],
-            upgradeCost(0, engineLevels[activeCar]))
-        ecuUpgradeButton.text = getString(R.string.ug_ecu_level, ecuLevels[activeCar],
-            upgradeCost(1, ecuLevels[activeCar]))
+        engineUpgradeButton.text = if (engineLevels[activeCar] >= 10)
+            getString(R.string.ug_engine_max) else getString(R.string.ug_engine_level,
+                engineLevels[activeCar], upgradeCost(0, engineLevels[activeCar]))
+        ecuUpgradeButton.text = if (ecuLevels[activeCar] >= 10)
+            getString(R.string.ug_ecu_max) else getString(R.string.ug_ecu_level,
+                ecuLevels[activeCar], upgradeCost(1, ecuLevels[activeCar]))
         turboUpgradeButton.text = when {
             turboLevels[activeCar] >= 10 -> getString(R.string.ug_turbo_max)
             turboLevels[activeCar] == 0 -> getString(R.string.ug_turbo_stock, upgradeCost(2, 0))

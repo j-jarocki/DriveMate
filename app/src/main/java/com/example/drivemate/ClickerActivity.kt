@@ -66,6 +66,12 @@ class ClickerActivity : AppCompatActivity() {
     private var repProgress = 0L
     private var lastClickEarned = 0L
     private var lastThrottleTapAt = 0L
+    private var launchChallengeActive = false
+    private var launchChallengeEndsAt = 0L
+    private var launchChallengeTaps = 0
+    private var launchChallengeCooldownUntil = 0L
+    private var launchChallengeResultRes = 0
+    private var launchChallengeResultUntil = 0L
     private var loop: Job? = null
     private var raidDialog: Dialog? = null
     private var raidDialogText: TextView? = null
@@ -92,6 +98,7 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var coolingUpgradeButton: Button
     private lateinit var nextCarButton: Button
     private lateinit var switchCarButton: Button
+    private lateinit var eventChallengeButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,10 +133,12 @@ class ClickerActivity : AppCompatActivity() {
         coolingUpgradeButton = findViewById(R.id.coolingUpgradeButton)
         nextCarButton = findViewById(R.id.nextCarButton)
         switchCarButton = findViewById(R.id.switchCarButton)
+        eventChallengeButton = findViewById(R.id.eventChallengeButton)
     }
 
     private fun setupActions() {
         throttleButton.setOnClickListener { earnFromClick() }
+        eventChallengeButton.setOnClickListener { startLaunchChallenge() }
         engineButton.setOnClickListener {
             if (raidState == 2 || (raidState == 1 && !engineOn)) {
                 toast(R.string.ug_wait_patrol)
@@ -225,6 +234,19 @@ class ClickerActivity : AppCompatActivity() {
             }
         }
 
+        if (launchChallengeActive && now >= launchChallengeEndsAt) {
+            launchChallengeActive = false
+            launchChallengeCooldownUntil = now + 90_000L
+            if (launchChallengeTaps >= 18) {
+                cash += 750L
+                rep += 45
+                launchChallengeResultRes = R.string.ug_event_challenge_won
+            } else {
+                launchChallengeResultRes = R.string.ug_event_challenge_lost
+            }
+            launchChallengeResultUntil = now + 5_000L
+        }
+
         if (raidState == 1) {
             val secondsLeft = ((raidDeadline - now + 999L) / 1_000L).coerceAtLeast(0L)
             val raidMessage = if (engineOn) R.string.ug_raid_warning else R.string.ug_raid_engine_off
@@ -250,7 +272,9 @@ class ClickerActivity : AppCompatActivity() {
             raidDialogText = null
             nextRaidAt = now + randomRaidDelay()
         } else if (raidState == 0 && now >= nextRaidAt) {
-            if (engineOn) {
+            if (launchChallengeActive) {
+                nextRaidAt = now + 10_000L
+            } else if (engineOn) {
                 raidState = 1
                 raidDeadline = now + 6_000L
                 statusMessage = 6
@@ -282,6 +306,7 @@ class ClickerActivity : AppCompatActivity() {
         val earned = max(1, (rpm / 1_000.0 * multiplier).toInt()).toLong()
         lastClickEarned = earned
         lastThrottleTapAt = now
+        if (launchChallengeActive) launchChallengeTaps++
         throttleButton.animate().scaleX(0.97f).scaleY(0.97f).setDuration(45L).withEndAction {
             throttleButton.animate().scaleX(1f).scaleY(1f).setDuration(85L).start()
         }.start()
@@ -364,6 +389,21 @@ class ClickerActivity : AppCompatActivity() {
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.rgb(10, 14, 22)))
         raidDialog = dialog
         raidDialogText = message
+    }
+
+    private fun startLaunchChallenge() {
+        val now = System.currentTimeMillis()
+        if (!engineOn || overheated || raidState != 0) {
+            toast(R.string.ug_event_challenge_need_engine)
+            return
+        }
+        if (now < launchChallengeCooldownUntil) return
+        launchChallengeActive = true
+        launchChallengeEndsAt = now + 15_000L
+        launchChallengeTaps = 0
+        launchChallengeResultRes = 0
+        launchChallengeResultUntil = 0L
+        render()
     }
 
     private fun activateNos() {
@@ -494,13 +534,26 @@ class ClickerActivity : AppCompatActivity() {
         carNameText.text = getString(car.nameRes)
         stageText.text = getString(R.string.ug_stage, bodyStages[activeCar], getString(R.string.ug_bodykit))
         val artName = car.artPrefix + "_s" + bodyStages[activeCar]
+        val lightSuffix = if (engineOn) "on" else "off"
+        val lightCandidates = listOf(
+            "${artName}_${lightSuffix}",
+            "${artName}_lights_${lightSuffix}",
+            "${artName}_${if (engineOn) "lit" else "unlit"}"
+        )
+        val lightArtId = lightCandidates.asSequence()
+            .map { resources.getIdentifier(it, "drawable", packageName) }
+            .firstOrNull { it != 0 } ?: 0
         val artId = resources.getIdentifier(artName, "drawable", packageName)
         val fallback = when (activeCar) {
             0 -> R.drawable.opel_corsa
             1 -> R.drawable.golf_gti
             else -> R.drawable.nissan_350z
         }
-        carImage.setImageResource(if (artId != 0) artId else fallback)
+        carImage.setImageResource(when {
+            lightArtId != 0 -> lightArtId
+            artId != 0 -> artId
+            else -> fallback
+        })
         carImage.alpha = 1.0f
 
         val power = car.basePower + (engineLevels[activeCar] - 1) * 12 +
@@ -563,8 +616,28 @@ class ClickerActivity : AppCompatActivity() {
         }
         switchCarButton.visibility = if (owned.count { it } > 1) View.VISIBLE else View.GONE
         switchCarButton.text = getString(R.string.ug_switch_car)
+        val now = System.currentTimeMillis()
+        val challengeSeconds = ((launchChallengeEndsAt - now + 999L) / 1_000L).coerceAtLeast(0L).toInt()
+        eventChallengeButton.isEnabled = when {
+            launchChallengeActive -> false
+            now < launchChallengeCooldownUntil -> false
+            else -> engineOn && !overheated && raidState == 0
+        }
+        eventChallengeButton.alpha = if (eventChallengeButton.isEnabled || launchChallengeActive) 1f else 0.55f
+        eventChallengeButton.text = when {
+            launchChallengeActive -> getString(R.string.ug_event_challenge_active, challengeSeconds, launchChallengeTaps)
+            now < launchChallengeCooldownUntil -> getString(
+                R.string.ug_event_challenge_cooldown,
+                ((launchChallengeCooldownUntil - now + 999L) / 1_000L).toInt()
+            )
+            else -> getString(R.string.ug_event_challenge_start)
+        }
+
         eventText.text = when {
             raidState == 1 -> getString(R.string.ug_raid_warning)
+            launchChallengeActive -> getString(R.string.ug_event_challenge_active, challengeSeconds, launchChallengeTaps)
+            launchChallengeResultRes != 0 && now < launchChallengeResultUntil -> getString(launchChallengeResultRes)
+
             raidState == 2 -> getString(R.string.ug_wait_patrol)
             statusMessage == 1 -> getString(R.string.ug_overheat)
             statusMessage == 2 -> getString(R.string.ug_cooled)

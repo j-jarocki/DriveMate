@@ -301,19 +301,20 @@ class ClickerActivity : AppCompatActivity() {
     private fun buyOrSwitchCar() {
         val next = (0 until cars.size).firstOrNull { !owned[it] }
         if (next == null) {
-            toast(R.string.ug_upgrade_max)
-            return
+            activeCar = (activeCar + 1..activeCar + cars.size).first { owned[it % cars.size] } % cars.size
+        } else {
+            val car = cars[next]
+            if (cash < car.cashCost || rep < car.repCost) {
+                Toast.makeText(this, getString(R.string.ug_car_locked, car.repCost, car.cashCost), Toast.LENGTH_SHORT).show()
+                return
+            }
+            cash -= car.cashCost
+            owned[next] = true
+            activeCar = next
         }
-        val car = cars[next]
-        if (cash < car.cashCost || rep < car.repCost) {
-            Toast.makeText(this, getString(R.string.ug_car_locked, car.repCost, car.cashCost), Toast.LENGTH_SHORT).show()
-            return
-        }
-        cash -= car.cashCost
-        owned[next] = true
-        activeCar = next
         engineOn = true
         overheated = false
+        throttleHeld = false
         temperature = 42
         rpm = 900
         saveState()
@@ -373,7 +374,8 @@ class ClickerActivity : AppCompatActivity() {
 
         val next = (0 until cars.size).firstOrNull { !owned[it] }
         if (next == null) {
-            nextCarButton.visibility = View.GONE
+            nextCarButton.visibility = View.VISIBLE
+            nextCarButton.text = getString(R.string.ug_switch_car)
         } else {
             val nextCar = cars[next]
             nextCarButton.visibility = View.VISIBLE

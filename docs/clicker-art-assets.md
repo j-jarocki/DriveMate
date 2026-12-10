@@ -14,23 +14,30 @@ Each PNG must be a **complete garage scene with the car already placed in it**. 
 
 ## Exact filenames
 
-| Car ID | Car in game | Required files |
-|---|---|---|
-| 01 | Beater / Opel Corsa | `ug_car_01_stage_1_lights_off.png`, `ug_car_01_stage_1_lights_on.png` (repeat for stages 2 and 3) |
-| 02 | Street Compact / Golf GTI | `ug_car_02_stage_1_lights_off.png`, `ug_car_02_stage_1_lights_on.png` (repeat for stages 2 and 3) |
-| 03 | Wangan Spec / Nissan 350Z | `ug_car_03_stage_1_lights_off.png`, `ug_car_03_stage_1_lights_on.png` (repeat for stages 2 and 3) |
-| 04 | Lancer Evo | `ug_car_04_stage_1_lights_off.png`, `ug_car_04_stage_1_lights_on.png` (repeat for stages 2 and 3) |
-
-For every car, the full set is:
-
-- `ug_car_XX_stage_1_lights_off.png`
-- `ug_car_XX_stage_1_lights_on.png`
-- `ug_car_XX_stage_2_lights_off.png`
-- `ug_car_XX_stage_2_lights_on.png`
-- `ug_car_XX_stage_3_lights_off.png`
-- `ug_car_XX_stage_3_lights_on.png`
-
-Replace `XX` with `01`, `02`, `03`, or `04`.
+- `ug_car_01_stage_1_lights_off.png` — Beater / Opel Corsa, stage 1, lights off.
+- `ug_car_01_stage_1_lights_on.png` — Beater / Opel Corsa, stage 1, lights on.
+- `ug_car_01_stage_2_lights_off.png` — Beater / Opel Corsa, stage 2, lights off.
+- `ug_car_01_stage_2_lights_on.png` — Beater / Opel Corsa, stage 2, lights on.
+- `ug_car_01_stage_3_lights_off.png` — Beater / Opel Corsa, stage 3, lights off.
+- `ug_car_01_stage_3_lights_on.png` — Beater / Opel Corsa, stage 3, lights on.
+- `ug_car_02_stage_1_lights_off.png` — Street Compact / Golf GTI, stage 1, lights off.
+- `ug_car_02_stage_1_lights_on.png` — Street Compact / Golf GTI, stage 1, lights on.
+- `ug_car_02_stage_2_lights_off.png` — Street Compact / Golf GTI, stage 2, lights off.
+- `ug_car_02_stage_2_lights_on.png` — Street Compact / Golf GTI, stage 2, lights on.
+- `ug_car_02_stage_3_lights_off.png` — Street Compact / Golf GTI, stage 3, lights off.
+- `ug_car_02_stage_3_lights_on.png` — Street Compact / Golf GTI, stage 3, lights on.
+- `ug_car_03_stage_1_lights_off.png` — Wangan Spec / Nissan 350Z, stage 1, lights off.
+- `ug_car_03_stage_1_lights_on.png` — Wangan Spec / Nissan 350Z, stage 1, lights on.
+- `ug_car_03_stage_2_lights_off.png` — Wangan Spec / Nissan 350Z, stage 2, lights off.
+- `ug_car_03_stage_2_lights_on.png` — Wangan Spec / Nissan 350Z, stage 2, lights on.
+- `ug_car_03_stage_3_lights_off.png` — Wangan Spec / Nissan 350Z, stage 3, lights off.
+- `ug_car_03_stage_3_lights_on.png` — Wangan Spec / Nissan 350Z, stage 3, lights on.
+- `ug_car_04_stage_1_lights_off.png` — Lancer Evo, stage 1, lights off.
+- `ug_car_04_stage_1_lights_on.png` — Lancer Evo, stage 1, lights on.
+- `ug_car_04_stage_2_lights_off.png` — Lancer Evo, stage 2, lights off.
+- `ug_car_04_stage_2_lights_on.png` — Lancer Evo, stage 2, lights on.
+- `ug_car_04_stage_3_lights_off.png` — Lancer Evo, stage 3, lights off.
+- `ug_car_04_stage_3_lights_on.png` — Lancer Evo, stage 3, lights on.
 
 ## Image consistency
 

@@ -1,4 +1,4 @@
-# Includes Underground clicker gameplay validation.
+# Includes racing clicker UI and timed-event validation.
 name: DriveMate CI
 
 on:

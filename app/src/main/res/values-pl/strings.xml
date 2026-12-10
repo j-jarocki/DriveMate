@@ -121,4 +121,7 @@
     <string name="ug_raid_engine_off">SILNIK ZGASZONY — NIE RUSZAJ SIĘ, CZEKAJ NA PATROL</string>
     <string name="ug_throttle_gain">GAZ W PODŁOGĘ • +%1$d $</string>
     <string name="ug_turbo_max">TURBO MAKS. / PEŁNE DOŁADOWANIE</string>
+    <string name="ug_engine_max">SILNIK MAKS. / ZROBIONY</string>
+    <string name="ug_ecu_max">ECU MAKS. / ZMAPOWANE</string>
+    <string name="ug_nos_owned">NOS ZAMONTOWANY / GOTOWY</string>
 </resources>

@@ -6,23 +6,16 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Konfiguracja backendu. Telefon łączy się z backendem ASUS przez Tailscale. */
+/** Backend address is configurable in the app settings. */
 object AiConfig {
-    const val BASE_URL = "http://100.99.64.40:8000"
+    const val BASE_URL = "http://127.0.0.1:8000"
     const val API_KEY = "" // optional; APK value is not a secret
     private const val PREFS = "ai_settings"
     private const val BACKEND_URL_KEY = "backend_url"
-    private const val LEGACY_LAN_BASE_URL = "http://192.168.1.73:8000"
 
     fun getBaseUrl(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val saved = prefs.getString(BACKEND_URL_KEY, null)?.trim()?.trimEnd('/')
-
-        // Migrate the previously used LAN address without overwriting custom server URLs.
-        if (saved == LEGACY_LAN_BASE_URL) {
-            prefs.edit().putString(BACKEND_URL_KEY, BASE_URL).apply()
-            return BASE_URL
-        }
 
         return saved?.takeIf { validateBaseUrl(it) } ?: BASE_URL
     }

@@ -63,4 +63,5 @@
     <string name="ug_nav_tuning">TUNING</string>
     <string name="ug_nav_event">WYDARZENIE</string>
     <string name="ug_tuning_header">TUNING TEGO SAMOCHODU</string>
+    <string name="ug_car_purchased">Odblokowano samochód — możesz go teraz wybrać.</string>
 </resources>

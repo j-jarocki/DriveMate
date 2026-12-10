@@ -583,7 +583,7 @@ class ClickerActivity : AppCompatActivity() {
             artId != 0 -> artId
             else -> fallback
         })
-        carImage.alpha = 1.0f
+        carImage.alpha = if (engineOn || lightArtId != 0) 1.0f else 0.78f
 
         val power = car.basePower + (engineLevels[activeCar] - 1) * 12 +
             (ecuLevels[activeCar] - 1) * 8 + turboLevels[activeCar] * 22

@@ -1,12 +1,29 @@
 param(
-    [Parameter(Mandatory = $true)]
-    [ValidateNotNullOrEmpty()]
+    [Parameter(Mandatory = $false)]
     [string]$ApiKey
 )
 
 $ErrorActionPreference = "Stop"
 $BackendDir = Split-Path -Parent $PSScriptRoot
 Set-Location $BackendDir
+
+# Ask for the real shared secret interactively when it was not supplied.
+# This avoids putting the secret in the PowerShell command history.
+if ([string]::IsNullOrWhiteSpace($ApiKey)) {
+    $SecureKey = Read-Host "Wklej PRAWDZIWY wspolny RAG_API_KEY (ten sam klucz wpiszesz pozniej na ASUS-ie)" -AsSecureString
+    $Bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($SecureKey)
+    try {
+        $ApiKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($Bstr)
+    }
+    finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($Bstr)
+    }
+}
+
+$ApiKey = $ApiKey.Trim()
+if ($ApiKey.Length -lt 32 -or $ApiKey -match '^(TWOJ_|SET_THE_SAME|YOUR_|CHANGEME|CHANGE_ME)') {
+    throw "RAG_API_KEY jest pusty, przykladowy albo za krotki. Uruchom skrypt ponownie i podaj prawdziwy losowy sekret (minimum 32 znaki)."
+}
 
 if (-not (Test-Path ".\.venv\Scripts\python.exe")) {
     py -3.12 -m venv .venv
@@ -18,19 +35,43 @@ if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed." }
 & $Python -m pip install -r requirements-rag.txt
 if ($LASTEXITCODE -ne 0) { throw "RAG dependencies installation failed." }
 
+# Write exactly one RAG_API_KEY entry while preserving all other .env settings.
+# UTF-8 without BOM is compatible with python-dotenv.
 $EnvPath = Join-Path $BackendDir ".env"
-$Lines = if (Test-Path $EnvPath) { @(Get-Content $EnvPath) } else { @() }
-$KeyLine = "RAG_API_KEY=$ApiKey"
-$Found = $false
-$Lines = @($Lines | ForEach-Object {
-    if ($_ -match '^RAG_API_KEY=') { $Found = $true; $KeyLine } else { $_ }
-})
-if (-not $Found) { $Lines += $KeyLine }
-Set-Content -Path $EnvPath -Value $Lines -Encoding UTF8
+$ExistingLines = @()
+if (Test-Path $EnvPath) {
+    $ExistingLines = @(Get-Content -Path $EnvPath)
+}
+$NewLines = New-Object 'System.Collections.Generic.List[string]'
+$KeyWritten = $false
+foreach ($Line in $ExistingLines) {
+    if ($Line -match '^\s*RAG_API_KEY\s*=') {
+        if (-not $KeyWritten) {
+            $NewLines.Add("RAG_API_KEY=$ApiKey")
+            $KeyWritten = $true
+        }
+    }
+    else {
+        $NewLines.Add([string]$Line)
+    }
+}
+if (-not $KeyWritten) {
+    $NewLines.Add("RAG_API_KEY=$ApiKey")
+}
+[System.IO.File]::WriteAllLines($EnvPath, $NewLines, (New-Object System.Text.UTF8Encoding($false)))
 
+# These variables are required by the index builder and inherited by uvicorn.
 $env:RAG_API_KEY = $ApiKey
-& $Python scripts/build_rag_index.py
-if ($LASTEXITCODE -ne 0) { throw "RAG index build failed." }
+$env:PYTHONPATH = $BackendDir
+
+Write-Host "Building the RAG index from: $BackendDir"
+& $Python -m scripts.build_rag_index
+if ($LASTEXITCODE -ne 0) { throw "RAG index build failed. Check Python output above." }
+
+$IndexPath = Join-Path $BackendDir "data\rag_index.sqlite3"
+if (-not (Test-Path $IndexPath)) {
+    throw "RAG index build returned success but the index file is missing: $IndexPath"
+}
 
 $RuleName = "DriveMate RAG 8100 from ASUS Tailscale"
 Get-NetFirewallRule -DisplayName $RuleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
@@ -61,3 +102,4 @@ if (-not $Ready) {
 }
 Write-Host "DriveMate RAG ready: http://100.85.88.100:8100/health"
 Write-Host "Index ready. ASUS 100.99.64.40 is allowed through Windows Firewall."
+Write-Host "The shared secret was saved to .env and is not printed."

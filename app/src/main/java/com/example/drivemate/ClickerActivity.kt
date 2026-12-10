@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -99,6 +100,11 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var nextCarButton: Button
     private lateinit var switchCarButton: Button
     private lateinit var eventChallengeButton: Button
+    private lateinit var clickerScroll: ScrollView
+    private lateinit var tuningHeader: TextView
+    private lateinit var navRide: Button
+    private lateinit var navTuning: Button
+    private lateinit var navEvent: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -134,11 +140,28 @@ class ClickerActivity : AppCompatActivity() {
         nextCarButton = findViewById(R.id.nextCarButton)
         switchCarButton = findViewById(R.id.switchCarButton)
         eventChallengeButton = findViewById(R.id.eventChallengeButton)
+        clickerScroll = findViewById(R.id.clickerScroll)
+        tuningHeader = findViewById(R.id.tuningHeader)
+        navRide = findViewById(R.id.navRide)
+        navTuning = findViewById(R.id.navTuning)
+        navEvent = findViewById(R.id.navEvent)
     }
 
     private fun setupActions() {
         throttleButton.setOnClickListener { earnFromClick() }
         eventChallengeButton.setOnClickListener { startLaunchChallenge() }
+        navRide.setOnClickListener {
+            selectMenuTab(navRide)
+            clickerScroll.smoothScrollTo(0, 0)
+        }
+        navTuning.setOnClickListener {
+            selectMenuTab(navTuning)
+            clickerScroll.smoothScrollTo(0, tuningHeader.top)
+        }
+        navEvent.setOnClickListener {
+            selectMenuTab(navEvent)
+            clickerScroll.smoothScrollTo(0, eventChallengeButton.top)
+        }
         engineButton.setOnClickListener {
             if (raidState == 2 || (raidState == 1 && !engineOn)) {
                 toast(R.string.ug_wait_patrol)
@@ -389,6 +412,12 @@ class ClickerActivity : AppCompatActivity() {
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.rgb(10, 14, 22)))
         raidDialog = dialog
         raidDialogText = message
+    }
+
+    private fun selectMenuTab(selected: Button) {
+        navRide.setBackgroundResource(if (selected == navRide) R.drawable.clicker_button_cyan else R.drawable.clicker_button_dark)
+        navTuning.setBackgroundResource(if (selected == navTuning) R.drawable.clicker_button_cyan else R.drawable.clicker_button_dark)
+        navEvent.setBackgroundResource(if (selected == navEvent) R.drawable.clicker_button_cyan else R.drawable.clicker_button_dark)
     }
 
     private fun startLaunchChallenge() {

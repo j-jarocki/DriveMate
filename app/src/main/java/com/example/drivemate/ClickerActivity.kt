@@ -100,7 +100,6 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var nextCarButton: Button
     private lateinit var switchCarButton: Button
     private lateinit var eventChallengeButton: Button
-    private lateinit var eventTapButton: Button
     private lateinit var eventProgressBar: ProgressBar
     private lateinit var artMissingText: TextView
     private lateinit var navGarage: Button
@@ -145,7 +144,6 @@ class ClickerActivity : AppCompatActivity() {
         nextCarButton = findViewById(R.id.nextCarButton)
         switchCarButton = findViewById(R.id.switchCarButton)
         eventChallengeButton = findViewById(R.id.eventChallengeButton)
-        eventTapButton = findViewById(R.id.eventTapButton)
         eventProgressBar = findViewById(R.id.eventProgressBar)
         artMissingText = findViewById(R.id.artMissingText)
         navGarage = findViewById(R.id.navGarage)
@@ -162,7 +160,6 @@ class ClickerActivity : AppCompatActivity() {
         navGarage.setOnClickListener { showTab(0) }
         navTuning.setOnClickListener { showTab(1) }
         navEvent.setOnClickListener { showTab(2) }
-        eventTapButton.setOnClickListener { earnFromClick() }
         engineButton.setOnClickListener {
             if (raidState == 2 || (raidState == 1 && !engineOn)) {
                 toast(R.string.ug_wait_patrol)
@@ -259,16 +256,7 @@ class ClickerActivity : AppCompatActivity() {
         }
 
         if (launchChallengeActive && now >= launchChallengeEndsAt) {
-            launchChallengeActive = false
-            launchChallengeCooldownUntil = now + 90_000L
-            if (launchChallengeTaps >= 18) {
-                cash += 750L
-                rep += 45
-                launchChallengeResultRes = R.string.ug_event_challenge_won
-            } else {
-                launchChallengeResultRes = R.string.ug_event_challenge_lost
-            }
-            launchChallengeResultUntil = now + 5_000L
+            finishLaunchChallenge(launchChallengeTaps >= 18)
         }
 
         if (raidState == 1) {
@@ -279,15 +267,19 @@ class ClickerActivity : AppCompatActivity() {
 
         if (raidState == 1 && now >= raidDeadline) {
             if (engineOn) {
-                cash = max(0L, cash - 100L)
+                val lostCash = cash / 2L
+                val lostRep = if (rep > 0) max(1, (rep * 0.15).roundToInt()).coerceAtMost(rep) else 0
+                cash = (cash - lostCash).coerceAtLeast(0L)
+                rep = (rep - lostRep).coerceAtLeast(0)
                 statusMessage = 4
+                raidDialogText?.text = getString(R.string.ug_raid_failed_detail, lostCash, lostRep)
             } else {
                 rep += 30
                 statusMessage = 3
+                raidDialogText?.text = getString(R.string.ug_raid_success)
             }
             raidState = 2
             patrolEnd = now + 8_000L
-            raidDialogText?.text = getString(if (engineOn) R.string.ug_raid_failed else R.string.ug_raid_success)
         } else if (raidState == 2 && now >= patrolEnd) {
             raidState = 0
             statusMessage = 5
@@ -354,8 +346,12 @@ class ClickerActivity : AppCompatActivity() {
             rpm = 0
             toast(R.string.ug_overheat)
         }
-        saveState()
-        render()
+        if (launchChallengeActive && launchChallengeTaps >= 18) {
+            finishLaunchChallenge(true)
+        } else {
+            saveState()
+            render()
+        }
     }
 
     private fun showRaidDialog() {
@@ -392,12 +388,14 @@ class ClickerActivity : AppCompatActivity() {
         val kill = Button(this).apply {
             text = getString(R.string.ug_kill_engine)
             setOnClickListener {
+                if (raidState != 1 || !engineOn) return@setOnClickListener
                 engineOn = false
                 throttleHeld = false
                 lastRevAt = 0L
                 rpm = 0
-                eventCar.alpha = 0.62f
                 render()
+                eventCar.setImageDrawable(carImage.drawable)
+                isEnabled = false
                 raidDialogText?.text = getString(R.string.ug_raid_engine_off)
             }
         }
@@ -446,7 +444,64 @@ class ClickerActivity : AppCompatActivity() {
         launchChallengeTaps = 0
         launchChallengeResultRes = 0
         launchChallengeResultUntil = 0L
+        showTab(0)
         render()
+    }
+
+    private fun finishLaunchChallenge(won: Boolean) {
+        if (!launchChallengeActive) return
+        launchChallengeActive = false
+        launchChallengeCooldownUntil = System.currentTimeMillis() + 90_000L
+        if (won) {
+            cash += 750L
+            rep += 45
+            launchChallengeResultRes = R.string.ug_event_challenge_won
+        } else {
+            launchChallengeResultRes = R.string.ug_event_challenge_lost
+        }
+        launchChallengeResultUntil = System.currentTimeMillis() + 8_000L
+        saveState()
+        render()
+        showChallengeResultDialog(won)
+    }
+
+    private fun showChallengeResultDialog(won: Boolean) {
+        val density = resources.displayMetrics.density
+        val dialog = Dialog(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding((24 * density).toInt(), (28 * density).toInt(),
+                (24 * density).toInt(), (28 * density).toInt())
+            setBackgroundColor(Color.rgb(10, 14, 22))
+        }
+        val title = TextView(this).apply {
+            text = getString(if (won) R.string.ug_event_success_title else R.string.ug_event_failed_title)
+            setTextColor(if (won) Color.rgb(37, 185, 210) else Color.rgb(255, 75, 82))
+            textSize = 26f
+            gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        val details = TextView(this).apply {
+            text = getString(launchChallengeResultRes)
+            setTextColor(Color.WHITE)
+            textSize = 17f
+            gravity = Gravity.CENTER
+            setPadding(0, (22 * density).toInt(), 0, (22 * density).toInt())
+        }
+        val close = Button(this).apply {
+            text = getString(R.string.ug_result_close)
+            setOnClickListener { dialog.dismiss() }
+        }
+        panel.addView(title, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(details, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(close, LinearLayout.LayoutParams(-1, -2))
+        dialog.setContentView(panel)
+        dialog.setCancelable(false)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
+        dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.rgb(10, 14, 22)))
     }
 
     private fun activateNos() {
@@ -612,8 +667,12 @@ class ClickerActivity : AppCompatActivity() {
         throttleButton.text = if (System.currentTimeMillis() - lastThrottleTapAt < 650L)
             getString(R.string.ug_throttle_gain, lastClickEarned)
         else getString(R.string.ug_hold_gas)
-        engineButton.text = getString(if (engineOn) R.string.ug_kill_engine else R.string.ug_start_engine)
-        engineButton.isEnabled = raidState != 2 && (!overheated || engineOn)
+        engineButton.text = getString(if (engineOn || raidState != 0) R.string.ug_kill_engine else R.string.ug_start_engine)
+        engineButton.isEnabled = when (raidState) {
+            1 -> engineOn
+            2 -> false
+            else -> !overheated || engineOn
+        }
         nosButton.isEnabled = true
         nosButton.text = if (System.currentTimeMillis() < nosUntil)
             getString(R.string.ug_nos_active) else getString(R.string.ug_nos)
@@ -671,13 +730,6 @@ class ClickerActivity : AppCompatActivity() {
         }
         eventProgressBar.max = 18
         eventProgressBar.progress = launchChallengeTaps.coerceIn(0, 18)
-        eventTapButton.isEnabled = launchChallengeActive && engineOn && !overheated && raidState == 0
-        eventTapButton.alpha = if (eventTapButton.isEnabled) 1f else 0.45f
-        eventTapButton.text = if (launchChallengeActive) {
-            getString(R.string.ug_event_tap_remaining, (18 - launchChallengeTaps).coerceAtLeast(0))
-        } else {
-            getString(R.string.ug_event_tap_idle)
-        }
 
         eventText.text = when {
             launchChallengeActive -> getString(

@@ -232,7 +232,7 @@ class ClickerActivity : AppCompatActivity() {
         } else if (raidState == 0 && now >= nextRaidAt) {
             if (engineOn) {
                 raidState = 1
-                raidDeadline = now + 6_000L
+                raidDeadline = now + 3_000L
                 statusMessage = 6
             } else {
                 nextRaidAt = now + 12_000L
@@ -321,7 +321,7 @@ class ClickerActivity : AppCompatActivity() {
         render()
     }
 
-    private fun randomRaidDelay() = Random.nextLong(45_000L, 76_000L)
+    private fun randomRaidDelay() = Random.nextLong(180_000L, 300_001L)
 
     private fun render() {
         val car = cars[activeCar]
@@ -342,8 +342,23 @@ class ClickerActivity : AppCompatActivity() {
             1 -> R.drawable.golf_gti
             else -> R.drawable.nissan_350z
         }
-        carImage.setImageResource(if (artId != 0) artId else fallback)
-        carImage.alpha = if (engineOn) 1.0f else 0.58f
+        // Car 01 has dedicated stage/light artwork. The engine state controls
+        // which image is displayed; other cars keep their existing fallback art.
+        val lightSuffix = if (engineOn) "lights_on" else "lights_off"
+        val lightArtId = if (activeCar == 0) {
+            resources.getIdentifier(
+                "ug_car_01_stage_${bodyStages[activeCar] + 1}_${lightSuffix}",
+                "drawable",
+                packageName
+            )
+        } else 0
+        if (lightArtId != 0) {
+            carImage.setImageResource(lightArtId)
+            carImage.alpha = 1.0f
+        } else {
+            carImage.setImageResource(if (artId != 0) artId else fallback)
+            carImage.alpha = if (engineOn) 1.0f else 0.58f
+        }
 
         val power = car.basePower + (engineLevels[activeCar] - 1) * 12 +
             (ecuLevels[activeCar] - 1) * 8 + turboLevels[activeCar] * 22

@@ -64,6 +64,8 @@ class ClickerActivity : AppCompatActivity() {
     private var nextRaidAt = 0L
     private var statusMessage = 0
     private var repProgress = 0L
+    private var lastClickEarned = 0L
+    private var lastThrottleTapAt = 0L
     private var loop: Job? = null
     private var raidDialog: Dialog? = null
     private var raidDialogText: TextView? = null
@@ -212,7 +214,7 @@ class ClickerActivity : AppCompatActivity() {
                 statusMessage = 1
             }
         } else {
-            temperature = max(28.0, temperature - 1.5)
+            temperature = max(28.0, temperature - (1.5 + coolingLevels[activeCar] * 0.25))
             rpm = 0
             if (overheated && temperature <= 65) {
                 overheated = false
@@ -222,7 +224,8 @@ class ClickerActivity : AppCompatActivity() {
 
         if (raidState == 1) {
             val secondsLeft = ((raidDeadline - now + 999L) / 1_000L).coerceAtLeast(0L)
-            raidDialogText?.text = getString(R.string.ug_raid_warning) + "\n" + secondsLeft
+            val raidMessage = if (engineOn) R.string.ug_raid_warning else R.string.ug_raid_engine_off
+            raidDialogText?.text = getString(raidMessage) + "\n" + secondsLeft
         }
 
         if (raidState == 1 && now >= raidDeadline) {
@@ -274,6 +277,11 @@ class ClickerActivity : AppCompatActivity() {
         val multiplier = 1.0 + ecuLevels[activeCar] * 0.18 +
             turboLevels[activeCar] * 0.35 + if (nosActive) 1.0 else 0.0
         val earned = max(1, (rpm / 1_000.0 * multiplier).toInt()).toLong()
+        lastClickEarned = earned
+        lastThrottleTapAt = now
+        throttleButton.animate().scaleX(0.97f).scaleY(0.97f).setDuration(45L).withEndAction {
+            throttleButton.animate().scaleX(1f).scaleY(1f).setDuration(85L).start()
+        }.start()
         cash += earned
         repProgress += earned
         while (repProgress >= 150L) {
@@ -334,8 +342,9 @@ class ClickerActivity : AppCompatActivity() {
                 throttleHeld = false
                 lastRevAt = 0L
                 rpm = 0
+                eventCar.alpha = 0.62f
                 render()
-                raidDialogText?.text = getString(R.string.ug_raid_success)
+                raidDialogText?.text = getString(R.string.ug_raid_engine_off)
             }
         }
         panel.addView(eventCar, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -475,6 +484,9 @@ class ClickerActivity : AppCompatActivity() {
         tempText.text = getString(R.string.ug_temperature, temperature.roundToInt())
         throttleButton.isEnabled = engineOn && !overheated && raidState == 0
         throttleButton.alpha = if (throttleButton.isEnabled) 1f else 0.45f
+        throttleButton.text = if (System.currentTimeMillis() - lastThrottleTapAt < 650L)
+            getString(R.string.ug_throttle_gain, lastClickEarned)
+        else getString(R.string.ug_hold_gas)
         engineButton.text = getString(if (engineOn) R.string.ug_kill_engine else R.string.ug_start_engine)
         engineButton.isEnabled = raidState != 2 && (!overheated || engineOn)
         nosButton.isEnabled = true
@@ -485,10 +497,10 @@ class ClickerActivity : AppCompatActivity() {
             upgradeCost(0, engineLevels[activeCar]))
         ecuUpgradeButton.text = getString(R.string.ug_ecu_level, ecuLevels[activeCar],
             upgradeCost(1, ecuLevels[activeCar]))
-        turboUpgradeButton.text = if (turboLevels[activeCar] == 0) {
-            getString(R.string.ug_turbo_stock, upgradeCost(2, 0))
-        } else {
-            getString(R.string.ug_turbo_level, turboLevels[activeCar],
+        turboUpgradeButton.text = when {
+            turboLevels[activeCar] >= 10 -> getString(R.string.ug_turbo_max)
+            turboLevels[activeCar] == 0 -> getString(R.string.ug_turbo_stock, upgradeCost(2, 0))
+            else -> getString(R.string.ug_turbo_level, turboLevels[activeCar],
                 upgradeCost(2, turboLevels[activeCar]))
         }
         nosUpgradeButton.text = if (nosLevels[activeCar] > 0) getString(R.string.ug_nos_upgrade) else

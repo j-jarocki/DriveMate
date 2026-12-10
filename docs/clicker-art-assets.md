@@ -1,6 +1,6 @@
 # Clicker game artwork contract
 
-The game uses **four cars**, three body stages per car, and two complete artwork variants per stage (headlights off/on). That is **24 PNG files**.
+The game uses **four cars**, three body stages per car, and two complete artwork variants per stage (headlights off/on). That is **24 image files**. Car 01 already has six JPEGs in the user's local commit `c130d8963d1ddb9ff9605ddfbd547a1436e287e4`; they must be copied into this branch from the local repository before the first phone test.
 
 ## Where the files go
 
@@ -14,12 +14,12 @@ Each PNG must be a **complete garage scene with the car already placed in it**. 
 
 ## Exact filenames
 
-- `ug_car_01_stage_1_lights_off.png` — Beater / Opel Corsa, stage 1, lights off.
-- `ug_car_01_stage_1_lights_on.png` — Beater / Opel Corsa, stage 1, lights on.
-- `ug_car_01_stage_2_lights_off.png` — Beater / Opel Corsa, stage 2, lights off.
-- `ug_car_01_stage_2_lights_on.png` — Beater / Opel Corsa, stage 2, lights on.
-- `ug_car_01_stage_3_lights_off.png` — Beater / Opel Corsa, stage 3, lights off.
-- `ug_car_01_stage_3_lights_on.png` — Beater / Opel Corsa, stage 3, lights on.
+- `ug_car_01_stage_1_lights_off.jpeg` — Beater / Opel Corsa, stage 1, lights off.
+- `ug_car_01_stage_1_lights_on.jpeg` — Beater / Opel Corsa, stage 1, lights on.
+- `ug_car_01_stage_2_lights_off.jpeg` — Beater / Opel Corsa, stage 2, lights off.
+- `ug_car_01_stage_2_lights_on.jpeg` — Beater / Opel Corsa, stage 2, lights on.
+- `ug_car_01_stage_3_lights_off.jpeg` — Beater / Opel Corsa, stage 3, lights off.
+- `ug_car_01_stage_3_lights_on.jpeg` — Beater / Opel Corsa, stage 3, lights on.
 - `ug_car_02_stage_1_lights_off.png` — Street Compact / Golf GTI, stage 1, lights off.
 - `ug_car_02_stage_1_lights_on.png` — Street Compact / Golf GTI, stage 1, lights on.
 - `ug_car_02_stage_2_lights_off.png` — Street Compact / Golf GTI, stage 2, lights off.
@@ -45,7 +45,7 @@ Each PNG must be a **complete garage scene with the car already placed in it**. 
 - Keep the car at the same position and scale between the lights-off and lights-on variants.
 - Only the headlights/lights should change between the on/off pair.
 - Stage 1 is stock, stage 2 has a visible body/visual upgrade, stage 3 is the most modified version.
-- Recommended landscape canvas: 1600×900 or 1920×1080 PNG.
+- Recommended landscape canvas: 1600×900 or 1920×1080. PNG and JPEG are supported; keep a consistent format and canvas size for each car.
 - Use opaque complete scenes, not transparent cut-outs.
 
 ## Runtime behaviour

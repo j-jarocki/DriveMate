@@ -25,10 +25,10 @@ logger = logging.getLogger("drivemate")
 APP_NAME = "DriveMate AI Backend"
 AI_PROVIDER = os.getenv("AI_PROVIDER", "auto").strip().lower()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
-GEMINI_ALT_MODEL = os.getenv("GEMINI_ALT_MODEL", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash").strip()
+GEMINI_ALT_MODEL = os.getenv("GEMINI_ALT_MODEL", "gemini-3.8-flash").strip()
 GEMINI_MODE_FALLBACK_TO_OLLAMA = os.getenv("GEMINI_MODE_FALLBACK_TO_OLLAMA", "true").strip().lower() not in {"0", "false", "no", "off"}
-LLM_AUTO_ORDER = os.getenv("LLM_AUTO_ORDER", "gemini,ollama").strip()
+LLM_AUTO_ORDER = os.getenv("LLM_AUTO_ORDER", "gemini,gemini_alt,ollama").strip()
 
 OLLAMA_BASE_URL = os.getenv(
     "OLLAMA_BASE_URL", "http://127.0.0.1:11434"
@@ -721,6 +721,8 @@ async def ai_config(x_api_key: Optional[str] = Header(default=None, alias="X-API
         },
         "ollama_model": OLLAMA_MODEL or None,
         "gemini_model": GEMINI_MODEL if GEMINI_API_KEY else None,
+        "gemini_alt_model": GEMINI_ALT_MODEL or None,
+        "auto_order": LLM_AUTO_ORDER,
     }
 
 

@@ -47,7 +47,9 @@ $Values = [ordered]@{
     "AI_PROVIDER" = "auto"
     "OLLAMA_BASE_URL" = "http://100.85.88.100:11434"
     "OLLAMA_MODEL" = "qwen3:8b"
-    "LLM_AUTO_ORDER" = "gemini,ollama"
+    "GEMINI_MODEL" = "gemini-3.5-flash"
+    "GEMINI_ALT_MODEL" = "gemini-3.8-flash"
+    "LLM_AUTO_ORDER" = "gemini,gemini_alt,ollama"
     "RAG_SERVICE_URL" = "http://100.85.88.100:8100"
     "RAG_API_KEY" = $ApiKey
 }
@@ -90,6 +92,7 @@ New-NetFirewallRule -DisplayName $RuleName -Direction Inbound -Action Allow -Pro
 Write-Host "ASUS backend configured."
 Write-Host "Backend URL for Samsung A56: http://100.99.64.40:8000"
 Write-Host "RAG proxy target: http://100.85.88.100:8100"
+Write-Host "Gemini order set to gemini-3.5-flash -> gemini-3.8-flash -> qwen3:8b."
 Write-Host "Existing GEMINI_API_KEY and other unrelated .env settings were preserved."
 Write-Host "Stop the old port-8000 server, then start with:"
 Write-Host ".\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000"

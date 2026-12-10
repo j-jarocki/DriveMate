@@ -526,7 +526,7 @@ class ClickerActivity : AppCompatActivity() {
         cashText.text = getString(R.string.ug_cash, cash)
         repText.text = getString(R.string.ug_rep, rep)
         rankText.text = when {
-            rep >= 500 -> getString(R.string.ug_rank_underground)
+            rep >= 500 -> getString(R.string.ug_rank_elite)
             rep >= 200 -> getString(R.string.ug_rank_recognized)
             rep >= 50 -> getString(R.string.ug_rank_local)
             else -> getString(R.string.ug_rank_nobody)

@@ -208,6 +208,11 @@ class ClickerActivity : AppCompatActivity() {
             }
         }
 
+        if (raidState == 1) {
+            val secondsLeft = ((raidDeadline - now + 999L) / 1_000L).coerceAtLeast(0L)
+            raidDialogText?.text = getString(R.string.ug_raid_warning) + "\\n" + secondsLeft
+        }
+
         if (raidState == 1 && now >= raidDeadline) {
             if (engineOn) {
                 cash = max(0L, cash - 100L)
@@ -314,7 +319,7 @@ class ClickerActivity : AppCompatActivity() {
     private fun activateNos() {
         val now = System.currentTimeMillis()
         if (nosLevels[activeCar] == 0) {
-            toast(R.string.ug_nos_locked)
+            toast(R.string.ug_no_nos_owned)
         } else if (!engineOn || overheated || raidState != 0 || now < nosCooldownUntil) {
             toast(R.string.ug_nos_unavailable)
         } else {
@@ -372,8 +377,12 @@ class ClickerActivity : AppCompatActivity() {
             activeCar = (activeCar + 1..activeCar + cars.size).first { owned[it % cars.size] } % cars.size
         } else {
             val car = cars[next]
-            if (cash < car.cashCost || rep < car.repCost) {
-                Toast.makeText(this, getString(R.string.ug_car_locked, car.repCost, car.cashCost), Toast.LENGTH_SHORT).show()
+            if (cash < car.cashCost) {
+                toast(R.string.ug_no_cash)
+                return
+            }
+            if (rep < car.repCost) {
+                toast(R.string.ug_no_rep)
                 return
             }
             cash -= car.cashCost

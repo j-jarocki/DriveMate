@@ -1,63 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="16dp">
-
-    <TextView
-        android:id="@+id/mainRankText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="24dp" />
-
-    <Button android:id="@+id/btnStartDrive"
-        android:layout_width="match_parent" 
-        android:layout_height="wrap_content"
-        android:text="@string/start_drive" 
-        android:layout_marginBottom="8dp"/>
-
-    <Button android:id="@+id/btnGarage"
-        android:layout_width="match_parent" 
-        android:layout_height="wrap_content"
-        android:text="@string/garage" 
-        android:layout_marginBottom="8dp"/>
-
-    <Button android:id="@+id/btnClicker"
-        android:layout_width="match_parent" 
-        android:layout_height="wrap_content"
-        android:text="@string/clicker_game" 
-        android:layout_marginBottom="8dp"/>
-
-    <Button android:id="@+id/btnStats"
-        android:layout_width="match_parent" 
-        android:layout_height="wrap_content"
-        android:text="@string/stats_title" 
-        android:layout_marginBottom="8dp"/>
-
-    <Button android:id="@+id/btnWeatherAdvisor"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/ai_assistant"
-        android:layout_marginBottom="8dp"/>
-
-    <Button android:id="@+id/btnTripHistory"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/trip_history_title"
-        android:layout_marginBottom="8dp"/>
-
-    <Button android:id="@+id/btnChat"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/chat_title"
-        android:layout_marginBottom="8dp"/>
-
-    <Button android:id="@+id/btnSettings"
-        android:layout_width="match_parent" 
-        android:layout_height="wrap_content"
-        android:text="@string/settings"/>
-</LinearLayout>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/underground_bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="24dp"
+        android:paddingTop="42dp" android:paddingBottom="24dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="DRIVEMATE" android:textColor="@color/underground_text"
+            android:textSize="32sp" android:textStyle="bold" android:letterSpacing="0.14"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/dashboard_tagline" android:textColor="@color/underground_blue_bright"
+            android:textSize="10sp" android:letterSpacing="0.2" android:paddingBottom="28dp"/>
+        <TextView android:id="@+id/mainRankText" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="@color/underground_text"
+            android:textSize="14sp" android:textStyle="bold" android:padding="14dp"
+            android:background="@color/underground_panel" android:layout_marginBottom="22dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/dashboard_quick_access" android:textColor="@color/underground_blue_bright"
+            android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.18"
+            android:paddingBottom="8dp"/>
+        <Button android:id="@+id/btnStartDrive" android:layout_width="match_parent" android:layout_height="54dp"
+            android:text="@string/start_drive" android:gravity="center_vertical" android:paddingStart="18dp"
+            android:backgroundTint="@color/underground_blue" android:textColor="@android:color/white"
+            android:layout_marginBottom="8dp"/>
+        <Button android:id="@+id/btnGarage" android:layout_width="match_parent" android:layout_height="54dp"
+            android:text="@string/garage" android:gravity="center_vertical" android:paddingStart="18dp"
+            android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text" android:layout_marginBottom="8dp"/>
+        <Button android:id="@+id/btnStats" android:layout_width="match_parent" android:layout_height="54dp"
+            android:text="@string/stats_title" android:gravity="center_vertical" android:paddingStart="18dp"
+            android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text" android:layout_marginBottom="8dp"/>
+        <Button android:id="@+id/btnTripHistory" android:layout_width="match_parent" android:layout_height="54dp"
+            android:text="@string/trip_history_title" android:gravity="center_vertical" android:paddingStart="18dp"
+            android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text" android:layout_marginBottom="8dp"/>
+        <Button android:id="@+id/btnWeatherAdvisor" android:layout_width="match_parent" android:layout_height="54dp"
+            android:text="@string/ai_assistant" android:gravity="center_vertical" android:paddingStart="18dp"
+            android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text" android:layout_marginBottom="8dp"/>
+        <Button android:id="@+id/btnChat" android:layout_width="match_parent" android:layout_height="54dp"
+            android:text="@string/chat_title" android:gravity="center_vertical" android:paddingStart="18dp"
+            android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text" android:layout_marginBottom="8dp"/>
+        <Button android:id="@+id/btnClicker" android:layout_width="match_parent" android:layout_height="54dp"
+            android:text="@string/clicker_game" android:gravity="center_vertical" android:paddingStart="18dp"
+            android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text" android:layout_marginBottom="8dp"/>
+        <Button android:id="@+id/btnSettings" android:layout_width="match_parent" android:layout_height="54dp"
+            android:text="@string/settings" android:gravity="center_vertical" android:paddingStart="18dp"
+            android:backgroundTint="@color/underground_panel_alt" android:textColor="@color/underground_text"/>
+    </LinearLayout>
+</ScrollView>

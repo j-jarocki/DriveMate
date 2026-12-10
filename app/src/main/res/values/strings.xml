@@ -120,4 +120,7 @@
     <string name="ug_raid_engine_off">ENGINE OFF — HOLD POSITION UNTIL THE PATROL PASSES</string>
     <string name="ug_throttle_gain">THROTTLE HIT • +%1$d $</string>
     <string name="ug_turbo_max">TURBO MAX / FULL BOOST</string>
+    <string name="ug_engine_max">ENGINE MAX / BUILT</string>
+    <string name="ug_ecu_max">ECU MAX / MAPPED</string>
+    <string name="ug_nos_owned">NOS INSTALLED / READY</string>
 </resources>

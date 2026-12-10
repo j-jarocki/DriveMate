@@ -58,7 +58,7 @@ foreach ($Line in $ExistingLines) {
 if (-not $KeyWritten) {
     $NewLines.Add("RAG_API_KEY=$ApiKey")
 }
-[System.IO.File]::WriteAllLines($EnvPath, $NewLines, (New-Object System.Text.UTF8Encoding($false)))
+[System.IO.File]::WriteAllLines($EnvPath, $NewLines, (New-Object System.Text.UTF8Encoding -ArgumentList $false))
 
 # These variables are required by the index builder and inherited by uvicorn.
 $env:RAG_API_KEY = $ApiKey

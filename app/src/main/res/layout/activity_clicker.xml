@@ -300,6 +300,14 @@
         </LinearLayout>
 
         <Button
+            android:id="@+id/switchCarButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/underground_panel_alt"
+            android:textColor="@color/underground_text" />
+
+        <Button
             android:id="@+id/nextCarButton"
             android:layout_width="match_parent"
             android:layout_height="58dp"

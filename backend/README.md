@@ -103,6 +103,16 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 The script securely prompts for the shared `RAG_API_KEY` if `-ApiKey` is omitted. Enter a real random secret of at least 32 characters (not a placeholder), save it so you can enter the exact same value on ASUS, and do not paste it into source files. The script writes one `RAG_API_KEY=...` line to the PC AI `.env`, sets `RAG_API_KEY` and `PYTHONPATH` in the current PowerShell process, runs `python -m scripts.build_rag_index` from the backend directory, opens TCP 8100 in Windows Firewall only for ASUS Tailscale IP `100.99.64.40`, starts the RAG service in the background, and verifies its health. On ASUS, run `configure_asus_backend.ps1` without `-ApiKey`; it securely prompts for the exact same secret and preserves the existing `GEMINI_API_KEY`.
 
+On the ASUS laptop, open PowerShell as Administrator and run:
+
+```powershell
+cd C:\Projects\DriveMate-ASUS-RAG\backend
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\configure_asus_backend.ps1
+```
+
+When prompted, paste the exact same shared secret used on the AI desktop. Do not type a placeholder such as `TWOJ_PRAWDZIWY_KLUCZ_API`.
+
 Set `RAG_SERVICE_URL` on ASUS to the AI desktop's Tailscale IP, `http://100.85.88.100:8100` (desktop-rel8l26), and set the same secret in `RAG_API_KEY`. The ASUS forwards search requests; FastEmbed, SQLite-vec, the embedding model and the vector index remain on the AI desktop. On the AI desktop, allow inbound TCP 8100 in Windows Firewall only from ASUS `100.99.64.40`. Keep port 8100 reachable only over Tailscale and do not expose it publicly. Rebuild the index on the AI desktop after changing `knowledge/`.
 
 ### Optional RAG in `POST /chat`

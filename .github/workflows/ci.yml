@@ -8,6 +8,32 @@ on:
   workflow_dispatch:
 
 jobs:
+  windows-deployment-script-validation:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PowerShell deployment scripts
+        shell: pwsh
+        run: |
+          $scripts = @(
+            "backend/scripts/setup_rag_pc.ps1",
+            "backend/scripts/configure_asus_backend.ps1"
+          )
+          foreach ($scriptPath in $scripts) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Join-Path $PWD $scriptPath),
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.ToString() }
+              throw "PowerShell syntax validation failed: $scriptPath"
+            }
+            Write-Host "PowerShell syntax OK: $scriptPath"
+          }
+
   backend-tests:
     runs-on: ubuntu-latest
     steps:

@@ -66,8 +66,6 @@ class ClickerActivity : AppCompatActivity() {
     private var repProgress = 0L
     private var lastClickEarned = 0L
     private var lastThrottleTapAt = 0L
-    private var lastUpgradeAt = 0L
-    private var lastUpgradeLabel = 0
     private var loop: Job? = null
     private var raidDialog: Dialog? = null
     private var raidDialogText: TextView? = null
@@ -406,8 +404,6 @@ class ClickerActivity : AppCompatActivity() {
             return
         }
         cash -= cost
-        lastUpgradeAt = System.currentTimeMillis()
-        lastUpgradeLabel = type
         when (type) {
             0 -> engineLevels[activeCar]++
             1 -> ecuLevels[activeCar]++
@@ -510,6 +506,13 @@ class ClickerActivity : AppCompatActivity() {
             ecuLevels[activeCar], turboLevels[activeCar])
         rpmText.text = getString(R.string.ug_rpm, rpm)
         rpmProgress.progress = (rpm * 100 / 8_000).coerceIn(0, 100)
+        rpmProgress.progressTintList = android.content.res.ColorStateList.valueOf(
+            if (rpm >= 6_000) Color.rgb(255, 75, 82) else Color.rgb(0, 190, 220))
+        tempText.setTextColor(when {
+            temperature >= 95 -> Color.rgb(255, 75, 82)
+            temperature >= 75 -> Color.rgb(255, 180, 65)
+            else -> Color.rgb(155, 180, 205)
+        })
         tempText.text = getString(R.string.ug_temperature, temperature.roundToInt())
         throttleButton.isEnabled = engineOn && !overheated && raidState == 0
         throttleButton.alpha = if (throttleButton.isEnabled) 1f else 0.45f
@@ -534,7 +537,7 @@ class ClickerActivity : AppCompatActivity() {
             else -> getString(R.string.ug_turbo_level, turboLevels[activeCar],
                 upgradeCost(2, turboLevels[activeCar]))
         }
-        nosUpgradeButton.text = if (nosLevels[activeCar] > 0) getString(R.string.ug_nos_upgrade) else
+        nosUpgradeButton.text = if (nosLevels[activeCar] > 0) getString(R.string.ug_nos_owned) else
             getString(R.string.ug_nos_upgrade_level, nosLevels[activeCar], upgradeCost(3, nosLevels[activeCar]))
         bodykitUpgradeButton.text = if (bodyStages[activeCar] >= 2) getString(R.string.ug_body_max) else
             getString(R.string.ug_body_level, bodyStages[activeCar] + 1, upgradeCost(4, bodyStages[activeCar]))

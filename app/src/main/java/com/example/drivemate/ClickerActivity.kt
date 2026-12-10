@@ -100,12 +100,13 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var nextCarButton: Button
     private lateinit var switchCarButton: Button
     private lateinit var eventChallengeButton: Button
+    private lateinit var eventTapButton: Button
+    private lateinit var eventProgressBar: ProgressBar
+    private lateinit var artMissingText: TextView
     private lateinit var navGarage: Button
-    private lateinit var navRide: Button
     private lateinit var navTuning: Button
     private lateinit var navEvent: Button
     private lateinit var garagePanel: View
-    private lateinit var ridePanel: View
     private lateinit var tuningPanel: View
     private lateinit var eventPanel: View
 
@@ -144,12 +145,13 @@ class ClickerActivity : AppCompatActivity() {
         nextCarButton = findViewById(R.id.nextCarButton)
         switchCarButton = findViewById(R.id.switchCarButton)
         eventChallengeButton = findViewById(R.id.eventChallengeButton)
+        eventTapButton = findViewById(R.id.eventTapButton)
+        eventProgressBar = findViewById(R.id.eventProgressBar)
+        artMissingText = findViewById(R.id.artMissingText)
         navGarage = findViewById(R.id.navGarage)
-        navRide = findViewById(R.id.navRide)
         navTuning = findViewById(R.id.navTuning)
         navEvent = findViewById(R.id.navEvent)
         garagePanel = findViewById(R.id.garagePanel)
-        ridePanel = findViewById(R.id.ridePanel)
         tuningPanel = findViewById(R.id.tuningPanel)
         eventPanel = findViewById(R.id.eventPanel)
     }
@@ -158,9 +160,9 @@ class ClickerActivity : AppCompatActivity() {
         throttleButton.setOnClickListener { earnFromClick() }
         eventChallengeButton.setOnClickListener { startLaunchChallenge() }
         navGarage.setOnClickListener { showTab(0) }
-        navRide.setOnClickListener { showTab(1) }
-        navTuning.setOnClickListener { showTab(2) }
-        navEvent.setOnClickListener { showTab(3) }
+        navTuning.setOnClickListener { showTab(1) }
+        navEvent.setOnClickListener { showTab(2) }
+        eventTapButton.setOnClickListener { earnFromClick() }
         engineButton.setOnClickListener {
             if (raidState == 2 || (raidState == 1 && !engineOn)) {
                 toast(R.string.ug_wait_patrol)
@@ -419,11 +421,10 @@ class ClickerActivity : AppCompatActivity() {
      */
     private fun showTab(index: Int) {
         garagePanel.visibility = if (index == 0) View.VISIBLE else View.GONE
-        ridePanel.visibility = if (index == 1) View.VISIBLE else View.GONE
-        tuningPanel.visibility = if (index == 2) View.VISIBLE else View.GONE
-        eventPanel.visibility = if (index == 3) View.VISIBLE else View.GONE
+        tuningPanel.visibility = if (index == 1) View.VISIBLE else View.GONE
+        eventPanel.visibility = if (index == 2) View.VISIBLE else View.GONE
 
-        val tabs = listOf(navGarage, navRide, navTuning, navEvent)
+        val tabs = listOf(navGarage, navTuning, navEvent)
         tabs.forEachIndexed { tabIndex, button ->
             val selected = tabIndex == index
             button.setBackgroundResource(
@@ -576,37 +577,21 @@ class ClickerActivity : AppCompatActivity() {
         carNameText.text = getString(car.nameRes)
         val stageNumber = bodyStages[activeCar] + 1
         stageText.text = getString(R.string.ug_stage, stageNumber, getString(R.string.ug_bodykit))
-        // Required art contract: ug_car_XX_stage_Y_lights_on/off.
-        // Engine state alone selects the matching complete garage+car image.
-        val ugArtName = "ug_car_${(activeCar + 1).toString().padStart(2, '0')}_stage_${stageNumber}"
-        val legacyArtName = car.artPrefix + "_s" + bodyStages[activeCar]
+        // Use only the exact stage + engine-state artwork. Legacy car art is
+        // deliberately never used as a fallback for a missing UG asset.
         val lightSuffix = if (engineOn) "on" else "off"
-        val lightCandidates = listOf(
-            "${ugArtName}_lights_${lightSuffix}",
-            "${ugArtName}_${lightSuffix}",
-            "${ugArtName}_${if (engineOn) "lit" else "unlit"}",
-            "${legacyArtName}_${lightSuffix}",
-            "${legacyArtName}_lights_${lightSuffix}",
-            "${legacyArtName}_${if (engineOn) "lit" else "unlit"}"
-        )
-        val lightArtId = lightCandidates.asSequence()
-            .map { resources.getIdentifier(it, "drawable", packageName) }
-            .firstOrNull { it != 0 } ?: 0
-        val artId = listOf(ugArtName, legacyArtName).asSequence()
-            .map { resources.getIdentifier(it, "drawable", packageName) }
-            .firstOrNull { it != 0 } ?: 0
-        val fallback = when (activeCar) {
-            0 -> R.drawable.opel_corsa
-            1 -> R.drawable.golf_gti
-            2 -> R.drawable.nissan_350z
-            else -> R.drawable.lancer_evo
+        val exactArtName = "ug_car_${(activeCar + 1).toString().padStart(2, '0')}_stage_${stageNumber}_lights_${lightSuffix}"
+        val exactArtId = resources.getIdentifier(exactArtName, "drawable", packageName)
+        if (exactArtId != 0) {
+            carImage.setImageResource(exactArtId)
+            carImage.visibility = View.VISIBLE
+            artMissingText.visibility = View.GONE
+        } else {
+            carImage.setImageDrawable(null)
+            carImage.visibility = View.GONE
+            artMissingText.text = getString(R.string.ug_missing_art, exactArtName)
+            artMissingText.visibility = View.VISIBLE
         }
-        carImage.setImageResource(when {
-            lightArtId != 0 -> lightArtId
-            artId != 0 -> artId
-            else -> fallback
-        })
-        carImage.alpha = if (engineOn || lightArtId != 0) 1.0f else 0.78f
 
         val power = car.basePower + (engineLevels[activeCar] - 1) * 12 +
             (ecuLevels[activeCar] - 1) * 8 + turboLevels[activeCar] * 22
@@ -684,8 +669,23 @@ class ClickerActivity : AppCompatActivity() {
             )
             else -> getString(R.string.ug_event_challenge_start)
         }
+        eventProgressBar.max = 18
+        eventProgressBar.progress = launchChallengeTaps.coerceIn(0, 18)
+        eventTapButton.isEnabled = launchChallengeActive && engineOn && !overheated && raidState == 0
+        eventTapButton.alpha = if (eventTapButton.isEnabled) 1f else 0.45f
+        eventTapButton.text = if (launchChallengeActive) {
+            getString(R.string.ug_event_tap_remaining, (18 - launchChallengeTaps).coerceAtLeast(0))
+        } else {
+            getString(R.string.ug_event_tap_idle)
+        }
 
         eventText.text = when {
+            launchChallengeActive -> getString(
+                R.string.ug_event_live_status,
+                challengeSeconds,
+                launchChallengeTaps,
+                (18 - launchChallengeTaps).coerceAtLeast(0)
+            )
             raidState == 1 -> getString(R.string.ug_raid_warning)
             launchChallengeActive -> getString(R.string.ug_event_challenge_active, challengeSeconds, launchChallengeTaps)
             launchChallengeResultRes != 0 && now < launchChallengeResultUntil -> getString(launchChallengeResultRes)

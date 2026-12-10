@@ -52,4 +52,4 @@ Each PNG must be a **complete garage scene with the car already placed in it**. 
 
 The game selects the image from the active car, body stage, and engine state. Starting the engine selects `lights_on`; switching it off selects `lights_off`. There is no separate lights button. Bodykit upgrades move the displayed art from stage 1 to 2 to 3.
 
-Until all 24 images are added, the game falls back to the existing car artwork. Missing files therefore do not block compilation, but the complete NFSU-style garage presentation requires the full set.
+The game does not substitute legacy car pictures when a requested UG image is missing. It displays the exact missing resource name on a plain dark panel, so an old illustration can never be mistaken for the requested stage artwork. Add all 24 files to enable the complete stage and headlight switching.

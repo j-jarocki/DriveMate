@@ -66,8 +66,13 @@
     <string name="ug_tuning_subtitle">BUILD YOUR MACHINE • UPGRADES APPLY TO THE ACTIVE CAR</string>
     <string name="ug_event_title">EVENTS / STREET CHALLENGES</string>
     <string name="ug_nav_garage">GARAGE</string>
-    <string name="ug_nav_ride">RIDE</string>
+    <string name="ug_nav_upgrades">UPGRADES</string>
     <string name="ug_nav_tuning">TUNING</string>
     <string name="ug_nav_event">EVENT</string>
-    <string name="ug_tuning_header">PER-CAR TUNING</string>
+    <string name="ug_tuning_header">UPGRADES FOR CURRENT CAR</string>
+    <string name="ug_missing_art">MISSING ART: %1$s\nAdd the PNG to drawable-nodpi. Legacy car images are not used.</string>
+    <string name="ug_event_tap_remaining">TAP THROTTLE • %1$d TAPS LEFT</string>
+    <string name="ug_event_tap_idle">START THE EVENT TO USE THE THROTTLE</string>
+    <string name="ug_event_live_status">EVENT ACTIVE\nTIME: %1$d s\nCOMPLETED: %2$d / 18\nREMAINING: %3$d TAPS</string>
+    <string name="ug_event_help">You have 15 seconds to complete 18 taps. The throttle button and counter are on this page. Your result and reward appear automatically when the event ends.</string>
 </resources>

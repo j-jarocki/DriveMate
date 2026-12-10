@@ -450,8 +450,11 @@ class ClickerActivity : AppCompatActivity() {
         }
         cash -= car.cashCost
         owned[next] = true
-        activeCar = next
-        resetEngineForCarChange()
+        // Unlocking a car must not silently change the active vehicle.
+        // Switching remains a separate, explicit player action.
+        saveState()
+        render()
+        toast(R.string.ug_car_purchased)
     }
 
     private fun switchActiveCar() {

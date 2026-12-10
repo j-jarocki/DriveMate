@@ -123,4 +123,5 @@
     <string name="ug_engine_max">ENGINE MAX / BUILT</string>
     <string name="ug_ecu_max">ECU MAX / MAPPED</string>
     <string name="ug_nos_owned">NOS INSTALLED / READY</string>
+    <string name="ug_car_purchased">CAR UNLOCKED — switch cars when you are ready.</string>
 </resources>

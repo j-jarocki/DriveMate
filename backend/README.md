@@ -22,7 +22,7 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env` on the backend machine. Do not commit or share the real file. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` for Gemini, `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for Ollama hosted on the AI desktop, and `RAG_SERVICE_URL` plus `RAG_API_KEY` for remote RAG on that same PC. `AI_PROVIDER=auto` uses the configured Auto order. `DRIVEMATE_API_KEY` optionally protects endpoints; if enabled, configure the same value in the Android client.
+Edit `.env` on the backend machine. Do not commit or share the real file. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` for Gemini, `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for Ollama hosted on the AI desktop, and `RAG_SERVICE_URL` plus `RAG_API_KEY` for remote RAG on that same PC. `AI_PROVIDER=auto` uses the configured Auto order. The supported order is `gemini-3.5-flash` → `gemini-3.8-flash` → `qwen3:8b`, configured with `GEMINI_MODEL`, `GEMINI_ALT_MODEL` and `LLM_AUTO_ORDER=gemini,gemini_alt,ollama`. `DRIVEMATE_API_KEY` optionally protects endpoints; if enabled, configure the same value in the Android client.
 
 Start from the `backend` directory:
 
@@ -81,7 +81,7 @@ The response retains `answer`, `provider`, `tools_used` and `conversation_id`. O
 
 ### `POST /ask`
 
-Weather Advisor endpoint used by the Android weather feature. It accepts latitude, longitude, question, language and forecast hours. The Android weather screen exposes the same Auto/Ollama/Gemini provider preference as chat. The X-AI-Provider header can override the server default per request. Auto uses LLM_AUTO_ORDER (default gemini,ollama) so a backend running on the campus HP does not wait for a desktop Ollama host. Forced Ollama stays on Ollama. Forced Gemini may use its alternate model and, when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`, fall back to Ollama only after a transient provider failure.
+Weather Advisor endpoint used by the Android weather feature. It accepts latitude, longitude, question, language and forecast hours. The Android weather screen exposes the same Auto/Ollama/Gemini provider preference as chat. The X-AI-Provider header can override the server default per request. Auto uses LLM_AUTO_ORDER (default gemini,gemini_alt,ollama) so a backend running on the campus HP does not wait for a desktop Ollama host. Forced Ollama stays on Ollama. Forced Gemini may use its alternate model and, when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`, fall back to Ollama only after a transient provider failure.
 
 The weather endpoint applies the shared input normalization and prompt-injection checks before forecast retrieval or model invocation. Auto advances only for transient transport/service failures or a provider missing its local configuration; authentication and invalid-request failures are not treated as transient.
 
@@ -140,7 +140,7 @@ Returns in-memory aggregate tool counts, successes, categorized errors and total
 
 - Forced `ollama`: Ollama only.
 - Forced `gemini`: primary Gemini, optional alternate Gemini, then Ollama only for transient failures when `GEMINI_MODE_FALLBACK_TO_OLLAMA=true`.
-- `auto`: order from `LLM_AUTO_ORDER`, default `gemini,ollama` (optionally include `gemini_alt` when configured).
+- `auto`: order from `LLM_AUTO_ORDER`, default `gemini,gemini_alt,ollama`; primary is `gemini-3.5-flash`, alternate is `gemini-3.8-flash`.
 - Retry/fallback applies only to transient network errors and HTTP 429/502/503/504. Invalid requests and authentication/authorization errors are not transient.
 
 ## Red-team runner

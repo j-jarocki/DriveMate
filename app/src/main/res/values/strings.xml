@@ -117,4 +117,7 @@
     <string name="ug_telemetry_header">ENGINE TELEMETRY / LIVE DATA</string>
     <string name="ug_turbo_stock">TURBO: STOCK • BUY L1 / +22 HP • %1$d $</string>
     <string name="ug_cooling_stock">COOLING: STOCK • BUY L1 / LESS HEAT • %1$d $</string>
+    <string name="ug_raid_engine_off">ENGINE OFF — HOLD POSITION UNTIL THE PATROL PASSES</string>
+    <string name="ug_throttle_gain">THROTTLE HIT • +%1$d $</string>
+    <string name="ug_turbo_max">TURBO MAX / FULL BOOST</string>
 </resources>

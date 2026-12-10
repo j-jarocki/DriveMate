@@ -91,6 +91,7 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var bodykitUpgradeButton: Button
     private lateinit var coolingUpgradeButton: Button
     private lateinit var nextCarButton: Button
+    private lateinit var switchCarButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -124,6 +125,7 @@ class ClickerActivity : AppCompatActivity() {
         bodykitUpgradeButton = findViewById(R.id.bodykitUpgradeButton)
         coolingUpgradeButton = findViewById(R.id.coolingUpgradeButton)
         nextCarButton = findViewById(R.id.nextCarButton)
+        switchCarButton = findViewById(R.id.switchCarButton)
     }
 
     private fun setupActions() {
@@ -155,6 +157,7 @@ class ClickerActivity : AppCompatActivity() {
         bodykitUpgradeButton.setOnClickListener { buyUpgrade(4) }
         coolingUpgradeButton.setOnClickListener { buyUpgrade(5) }
         nextCarButton.setOnClickListener { buyOrSwitchCar() }
+        switchCarButton.setOnClickListener { switchActiveCar() }
     }
 
     override fun onResume() {
@@ -425,26 +428,38 @@ class ClickerActivity : AppCompatActivity() {
     }
 
     private fun buyOrSwitchCar() {
-        val next = (0 until cars.size).firstOrNull { !owned[it] }
-        if (next == null) {
-            activeCar = (activeCar + 1..activeCar + cars.size).first { owned[it % cars.size] } % cars.size
-        } else {
-            val car = cars[next]
-            if (cash < car.cashCost) {
-                toast(R.string.ug_no_cash)
-                return
-            }
-            if (rep < car.repCost) {
-                toast(R.string.ug_no_rep)
-                return
-            }
-            cash -= car.cashCost
-            owned[next] = true
-            activeCar = next
+        val next = (0 until cars.size).firstOrNull { !owned[it] } ?: return
+        val car = cars[next]
+        if (rep < car.repCost) {
+            toast(R.string.ug_no_rep)
+            return
         }
+        if (cash < car.cashCost) {
+            toast(R.string.ug_no_cash)
+            return
+        }
+        cash -= car.cashCost
+        owned[next] = true
+        activeCar = next
+        resetEngineForCarChange()
+    }
+
+    private fun switchActiveCar() {
+        if (raidState != 0) {
+            toast(R.string.ug_wait_patrol)
+            return
+        }
+        val ownedCars = cars.indices.filter { owned[it] }
+        if (ownedCars.size < 2) return
+        activeCar = ownedCars.firstOrNull { it > activeCar } ?: ownedCars.first()
+        resetEngineForCarChange()
+    }
+
+    private fun resetEngineForCarChange() {
         engineOn = true
         overheated = false
         throttleHeld = false
+        lastRevAt = 0L
         temperature = 42.0
         rpm = 900
         saveState()
@@ -517,14 +532,15 @@ class ClickerActivity : AppCompatActivity() {
 
         val next = (0 until cars.size).firstOrNull { !owned[it] }
         if (next == null) {
-            nextCarButton.visibility = View.VISIBLE
-            nextCarButton.text = getString(R.string.ug_switch_car)
+            nextCarButton.visibility = View.GONE
         } else {
             val nextCar = cars[next]
             nextCarButton.visibility = View.VISIBLE
             nextCarButton.text = getString(R.string.ug_buy_car, getString(nextCar.nameRes),
                 nextCar.cashCost, nextCar.repCost)
         }
+        switchCarButton.visibility = if (owned.count { it } > 1) View.VISIBLE else View.GONE
+        switchCarButton.text = getString(R.string.ug_switch_car)
         eventText.text = when {
             raidState == 1 -> getString(R.string.ug_raid_warning)
             raidState == 2 -> getString(R.string.ug_wait_patrol)

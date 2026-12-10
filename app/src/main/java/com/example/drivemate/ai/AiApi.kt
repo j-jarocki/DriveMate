@@ -4,9 +4,9 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Konfiguracja backendu. Emulator Androida widzi komputer hosta pod 10.0.2.2. Na produkcji uÄąÄ˝yj HTTPS. */
+/** Backend address is configurable in the app settings. */
 object AiConfig {
-    const val BASE_URL = "http://192.168.1.73:8000"
+    const val BASE_URL = "http://127.0.0.1:8000"
     const val API_KEY = "" // opcjonalnie; nie traktuj jako sekretu (jest w APK)
 }
 

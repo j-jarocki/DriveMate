@@ -1,7 +1,6 @@
 package com.example.drivemate
 
 import android.os.Bundle
-import android.view.MotionEvent
 import android.view.View
 import android.view.Gravity
 import android.app.Dialog
@@ -21,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 class ClickerActivity : AppCompatActivity() {
@@ -54,7 +54,7 @@ class ClickerActivity : AppCompatActivity() {
     private var throttleHeld = false
     private var lastRevAt = 0L
     private var overheated = false
-    private var temperature = 42
+    private var temperature = 42.0
     private var rpm = 900
     private var nosUntil = 0L
     private var nosCooldownUntil = 0L
@@ -212,7 +212,7 @@ class ClickerActivity : AppCompatActivity() {
                 statusMessage = 1
             }
         } else {
-            temperature = max(28, temperature - 3)
+            temperature = max(28.0, temperature - 1.5)
             rpm = 0
             if (overheated && temperature <= 65) {
                 overheated = false
@@ -436,7 +436,7 @@ class ClickerActivity : AppCompatActivity() {
         engineOn = true
         overheated = false
         throttleHeld = false
-        temperature = 42
+        temperature = 42.0
         rpm = 900
         saveState()
         render()
@@ -472,7 +472,7 @@ class ClickerActivity : AppCompatActivity() {
             ecuLevels[activeCar], turboLevels[activeCar])
         rpmText.text = getString(R.string.ug_rpm, rpm)
         rpmProgress.progress = (rpm * 100 / 8_000).coerceIn(0, 100)
-        tempText.text = getString(R.string.ug_temperature, temperature)
+        tempText.text = getString(R.string.ug_temperature, temperature.roundToInt())
         throttleButton.isEnabled = engineOn && !overheated && raidState == 0
         throttleButton.alpha = if (throttleButton.isEnabled) 1f else 0.45f
         engineButton.text = getString(if (engineOn) R.string.ug_kill_engine else R.string.ug_start_engine)

@@ -132,4 +132,9 @@
     <string name="ug_event_challenge_cooldown">CHALLENGE AVAILABLE IN %1$d s</string>
     <string name="ug_event_challenge_need_engine">Start the engine before the challenge.</string>
 
+
+    <string name="ug_nav_ride">RIDE</string>
+    <string name="ug_nav_tuning">TUNING</string>
+    <string name="ug_nav_event">EVENT</string>
+
 </resources>

@@ -10,11 +10,15 @@
     <string name="ug_event_challenge_lost">NIE TYM RAZEM. Spróbuj ponownie za chwilę.</string>
     <string name="ug_raid_warning">POLICJA NADJEŻDŻA! ZGAŚ SILNIK — MASZ 6 SEKUND!</string>
     <string name="ug_raid_engine_off">SILNIK ZGASZONY — NIE RUSZAJ SIĘ, CZEKAJ NA PATROL</string>
-    <string name="ug_raid_failed">WPADEK! -100 GOTÓWKI. Następnym razem zgaś silnik.</string>
+    <string name="ug_raid_failed">WPADEK! Patrol Cię złapał.</string>
+    <string name="ug_raid_failed_detail">STRATA: -%1$d $ GOTÓWKI\nSTRATA: -%2$d REP\nUtracono 50%% gotówki i 15%% reputacji.</string>
+    <string name="ug_event_success_title">WYDARZENIE ZALICZONE</string>
+    <string name="ug_event_failed_title">WYDARZENIE NIEZALICZONE</string>
+    <string name="ug_result_close">WRÓĆ DO GRY</string>
     <string name="ug_raid_success">SILNIK ZGASZONY NA CZAS. +30 REP. Czekaj, aż patrol odjedzie.</string>
     <string name="ug_car_art">Grafika samochodu</string>
     <string name="ug_police_popup_title">NALOT POLICJI</string>
-    <string name="ug_kill_engine">ZGAŚ / URUCHOM SILNIK</string>
+    <string name="ug_kill_engine">ZGAŚ SILNIK</string>
     <string name="ug_event_challenge_need_engine">Uruchom silnik, aby rozpocząć wyzwanie.</string>
     <string name="ug_no_nos_owned">Nie masz jeszcze NOS. Najpierw kup ulepszenie NOS.</string>
     <string name="ug_nos_unavailable">NOS niedostępny / trwa ładowanie</string>
@@ -59,7 +63,7 @@
     <string name="ug_cooled">Silnik schłodzony. Możesz znów dodawać gazu.</string>
     <string name="ug_patrol_gone">Patrol odjechał. Droga wolna.</string>
     <string name="ug_ready">Klikaj gaz, aby zwiększać obroty i zarabiać.</string>
-    <string name="ug_screen_title">DRIVEMATE // UNDERGROUND</string>
+    
     <string name="ug_garage_title">GARAŻ / WYBIERZ SWOJE AUTO</string>
     <string name="ug_ride_title">STEROWANIE SILNIKIEM</string>
     <string name="ug_tuning_subtitle">ZBUDUJ SWOJĄ MASZYNĘ • ULEPSZENIA DOTYCZĄ AKTUALNEGO AUTA</string>
@@ -74,5 +78,5 @@
     <string name="ug_event_tap_remaining">KLIKNIJ GAZ • POZOSTAŁO %1$d KLIKNIĘĆ</string>
     <string name="ug_event_tap_idle">URUCHOM WYZWANIE, ABY KLIKAĆ GAZ</string>
     <string name="ug_event_live_status">WYZWANIE AKTYWNE\nCZAS: %1$d s\nWYKONANO: %2$d / 18\nPOZOSTAŁO: %3$d KLIKNIĘĆ</string>
-    <string name="ug_event_help">Masz 15 sekund na wykonanie 18 kliknięć. Przycisk gazu i licznik są na tej stronie. Wynik i nagroda pojawią się automatycznie po zakończeniu.</string>
+    <string name="ug_event_help">Masz 15 sekund na wykonanie 18 kliknięć. Aktywuj wydarzenie tutaj, a następnie wykonaj zadanie przyciskiem gazu w garażu. Po ukończeniu zobaczysz ekran wyniku.</string>
 </resources>

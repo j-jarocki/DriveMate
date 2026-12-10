@@ -430,6 +430,10 @@ class ClickerActivity : AppCompatActivity() {
     }
 
     private fun buyOrSwitchCar() {
+        if (raidState != 0) {
+            toast(R.string.ug_wait_patrol)
+            return
+        }
         val next = (0 until cars.size).firstOrNull { !owned[it] } ?: return
         val car = cars[next]
         if (rep < car.repCost) {

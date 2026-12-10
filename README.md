@@ -12,10 +12,10 @@ DriveMate is an Android application for managing cars, recording GPS trips, revi
 
 ## AI architecture
 
-- ASUS Windows machine: lightweight FastAPI backend on TCP 8000.
-- AI desktop: Ollama (Qwen 3 8B) on TCP 11434 and the separate RAG service on TCP 8100.
-- Gemini is called by the ASUS backend.
-- Android communicates only with the ASUS backend. ASUS forwards Ollama and RAG requests over Tailscale.
+- Backend host: lightweight FastAPI service on its configured API port.
+- Separate inference host: Ollama and the optional RAG service, when enabled.
+- Gemini requests originate from the backend host.
+- Android communicates with the backend; provider and optional RAG traffic are routed according to local deployment configuration.
 - Auto provider order is configured with `LLM_AUTO_ORDER`; the default is `gemini,ollama`.
 
 ## AI safeguards and evaluation

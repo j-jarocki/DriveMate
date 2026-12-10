@@ -124,4 +124,12 @@
     <string name="ug_engine_max">SILNIK MAKS. / ZROBIONY</string>
     <string name="ug_ecu_max">ECU MAKS. / ZMAPOWANE</string>
     <string name="ug_nos_owned">NOS ZAMONTOWANY / GOTOWY</string>
+
+    <string name="ug_event_challenge_start">WYZWANIE: PRÓBA PRZYŚPIESZENIA • START</string>
+    <string name="ug_event_challenge_active">PRÓBA PRZYŚPIESZENIA • %1$d s • %2$d / 18 KLIKNIĘĆ</string>
+    <string name="ug_event_challenge_won">ŚWIETNY START! +750 $ • +45 REP</string>
+    <string name="ug_event_challenge_lost">NIE TYM RAZEM. Spróbuj ponownie za chwilę.</string>
+    <string name="ug_event_challenge_cooldown">WYZWANIE DOSTĘPNE ZA %1$d s</string>
+    <string name="ug_event_challenge_need_engine">Uruchom silnik, aby rozpocząć wyzwanie.</string>
+
 </resources>

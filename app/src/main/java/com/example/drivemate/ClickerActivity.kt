@@ -235,7 +235,10 @@ class ClickerActivity : AppCompatActivity() {
                 raidDeadline = now + 3_000L
                 statusMessage = 6
             } else {
-                nextRaidAt = now + 12_000L
+                // If the player is already hiding with the engine off, defer
+                // the next raid by a full normal interval instead of retrying
+                // every few seconds.
+                nextRaidAt = now + randomRaidDelay()
             }
         }
 

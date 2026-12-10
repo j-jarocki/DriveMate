@@ -114,4 +114,8 @@
     <string name="clicker_car_wangan">WANGAN SPEC</string>
     <string name="ug_cooling_level">CHŁODZENIE L%1$d  •  %2$d $</string>
     <string name="ug_cooling_max">CHŁODZENIE MAKS.</string>
+    <string name="ug_subtitle">NIELEGALNE WYŚCIGI / ZBUDUJ SWOJĄ MASZYNĘ</string>
+    <string name="ug_telemetry_header">PARAMETRY SILNIKA / DANE NA ŻYWO</string>
+    <string name="ug_turbo_stock">TURBO: SERYJNE • KUP L1 / +22 KM • %1$d $</string>
+    <string name="ug_cooling_stock">CHŁODZENIE: SERYJNE • KUP L1 / MNIEJ CIEPŁA • %1$d $</string>
 </resources>

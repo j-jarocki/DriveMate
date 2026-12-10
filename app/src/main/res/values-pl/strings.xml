@@ -132,4 +132,9 @@
     <string name="ug_event_challenge_cooldown">WYZWANIE DOSTĘPNE ZA %1$d s</string>
     <string name="ug_event_challenge_need_engine">Uruchom silnik, aby rozpocząć wyzwanie.</string>
 
+
+    <string name="ug_nav_ride">AUTO</string>
+    <string name="ug_nav_tuning">TUNING</string>
+    <string name="ug_nav_event">WYDARZENIE</string>
+
 </resources>

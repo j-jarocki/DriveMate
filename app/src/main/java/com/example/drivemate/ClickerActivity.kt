@@ -129,7 +129,7 @@ class ClickerActivity : AppCompatActivity() {
     private fun setupActions() {
         throttleButton.setOnClickListener { earnFromClick() }
         engineButton.setOnClickListener {
-            if (raidState == 2) {
+            if (raidState == 2 || (raidState == 1 && !engineOn)) {
                 toast(R.string.ug_wait_patrol)
                 return@setOnClickListener
             }

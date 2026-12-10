@@ -687,7 +687,6 @@ class ClickerActivity : AppCompatActivity() {
                 (18 - launchChallengeTaps).coerceAtLeast(0)
             )
             raidState == 1 -> getString(R.string.ug_raid_warning)
-            launchChallengeActive -> getString(R.string.ug_event_challenge_active, challengeSeconds, launchChallengeTaps)
             launchChallengeResultRes != 0 && now < launchChallengeResultUntil -> getString(launchChallengeResultRes)
 
             raidState == 2 -> getString(R.string.ug_wait_patrol)

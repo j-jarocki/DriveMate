@@ -10,11 +10,15 @@
     <string name="ug_event_challenge_lost">NOT THIS TIME. Try again shortly.</string>
     <string name="ug_raid_warning">POLICE INCOMING! KILL ENGINE NOW — 6 SECONDS!</string>
     <string name="ug_raid_engine_off">ENGINE OFF — HOLD POSITION UNTIL THE PATROL PASSES</string>
-    <string name="ug_raid_failed">BUSTED! -100 CASH. Keep the engine quiet next time.</string>
+    <string name="ug_raid_failed">BUSTED! The police caught you.</string>
+    <string name="ug_raid_failed_detail">LOSS: -%1$d $ CASH\nLOSS: -%2$d REP\nYou lost 50%% of your cash and 15%% of your reputation.</string>
+    <string name="ug_event_success_title">EVENT COMPLETED</string>
+    <string name="ug_event_failed_title">EVENT FAILED</string>
+    <string name="ug_result_close">BACK TO GAME</string>
     <string name="ug_raid_success">ENGINE OFF IN TIME. +30 REP. Stay quiet until patrol leaves.</string>
     <string name="ug_car_art">Car artwork</string>
     <string name="ug_police_popup_title">POLICE RAID</string>
-    <string name="ug_kill_engine">KILL / START ENGINE</string>
+    <string name="ug_kill_engine">KILL ENGINE</string>
     <string name="ug_event_challenge_need_engine">Start the engine before the challenge.</string>
     <string name="ug_no_nos_owned">You do not own NOS yet. Buy the NOS upgrade first.</string>
     <string name="ug_nos_unavailable">NOS unavailable / cooling down</string>
@@ -60,7 +64,7 @@
     <string name="ug_cooled">Engine cooled. You can rev again.</string>
     <string name="ug_patrol_gone">Patrol gone. You are clear.</string>
     <string name="ug_ready">Tap the throttle to rev and earn cash.</string>
-    <string name="ug_screen_title">DRIVEMATE // UNDERGROUND</string>
+    
     <string name="ug_garage_title">GARAGE / SELECT YOUR RIDE</string>
     <string name="ug_ride_title">ENGINE CONTROL</string>
     <string name="ug_tuning_subtitle">BUILD YOUR MACHINE • UPGRADES APPLY TO THE ACTIVE CAR</string>
@@ -74,5 +78,5 @@
     <string name="ug_event_tap_remaining">TAP THROTTLE • %1$d TAPS LEFT</string>
     <string name="ug_event_tap_idle">START THE EVENT TO USE THE THROTTLE</string>
     <string name="ug_event_live_status">EVENT ACTIVE\nTIME: %1$d s\nCOMPLETED: %2$d / 18\nREMAINING: %3$d TAPS</string>
-    <string name="ug_event_help">You have 15 seconds to complete 18 taps. The throttle button and counter are on this page. Your result and reward appear automatically when the event ends.</string>
+    <string name="ug_event_help">Complete 18 taps in 15 seconds. Activate the event here, then use the garage throttle. A result screen appears when the event ends.</string>
 </resources>

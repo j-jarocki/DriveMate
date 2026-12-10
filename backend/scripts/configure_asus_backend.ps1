@@ -1,95 +1,79 @@
 param(
     [Parameter(Mandatory = $false)]
     [string]$ApiKey,
-    [string]$ExistingEnvPath = "C:\Projects\DriveMate\backend\.env"
+    [Parameter(Mandatory = $true)]
+    [string]$OllamaBaseUrl,
+    [Parameter(Mandatory = $true)]
+    [string]$RagServiceUrl,
+    [Parameter(Mandatory = $true)]
+    [string]$AllowedClientAddress,
+    [Parameter(Mandatory = $false)]
+    [string]$ExistingEnvPath = ""
 )
 
 $ErrorActionPreference = "Stop"
 $BackendDir = Split-Path -Parent $PSScriptRoot
 Set-Location $BackendDir
 
-# If omitted, request the SAME secret that was entered on the AI desktop.
 if ([string]::IsNullOrWhiteSpace($ApiKey)) {
-    $SecureKey = Read-Host "Wklej DOKLADNIE TEN SAM RAG_API_KEY, ktory ustawiles na PC AI" -AsSecureString
+    $SecureKey = Read-Host "Enter the same RAG_API_KEY configured on the RAG host" -AsSecureString
     $Bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($SecureKey)
-    try {
-        $ApiKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($Bstr)
-    }
-    finally {
-        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($Bstr)
-    }
+    try { $ApiKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($Bstr) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($Bstr) }
 }
 $ApiKey = $ApiKey.Trim()
-if ($ApiKey.Length -lt 32 -or $ApiKey -match '^(TWOJ_|SET_THE_SAME|YOUR_|CHANGEME|CHANGE_ME)') {
-    throw "RAG_API_KEY jest pusty, przykladowy albo za krotki. Musi byc identyczny jak na PC AI i miec minimum 32 znaki."
+if ($ApiKey.Length -lt 32 -or $ApiKey -match '^(SET_|YOUR_|CHANGEME|CHANGE_ME)') {
+    throw "RAG_API_KEY must be the same strong secret on both hosts and contain at least 32 characters."
 }
+foreach ($Address in @($OllamaBaseUrl, $RagServiceUrl)) {
+    if ($Address -notmatch '^https?://[^\s]+$') { throw "Invalid service URL: $Address" }
+}
+if ($AllowedClientAddress -notmatch '^[0-9a-fA-F:.]+$') { throw "AllowedClientAddress must be an IP address." }
 
 $EnvPath = Join-Path $BackendDir ".env"
 if (-not (Test-Path $EnvPath)) {
-    $Candidates = @(
-        $ExistingEnvPath,
-        "C:\Projects\DriveMate-ASUS-upgrade\backend\.env",
-        "C:\Projects\DriveMate\backend\.env"
-    ) | Select-Object -Unique
-    $SourceEnv = $Candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if ($SourceEnv) {
-        Copy-Item $SourceEnv $EnvPath
-        Write-Host "Preserved existing backend configuration from $SourceEnv"
+    if ($ExistingEnvPath -and (Test-Path $ExistingEnvPath)) {
+        Copy-Item $ExistingEnvPath $EnvPath
+        Write-Host "Copied existing backend configuration."
     } else {
         Copy-Item ".env.example" $EnvPath
-        Write-Warning "Existing .env was not found. Add GEMINI_API_KEY to $EnvPath before relying on Gemini."
+        Write-Warning "No existing .env was found. Add your Gemini credentials locally if Gemini is required."
     }
 }
-
-# Preserve all existing settings (especially GEMINI_API_KEY) and replace only named keys.
 $ExistingLines = @(Get-Content -Path $EnvPath)
 $Values = [ordered]@{
     "AI_PROVIDER" = "auto"
-    "OLLAMA_BASE_URL" = "http://100.85.88.100:11434"
+    "OLLAMA_BASE_URL" = $OllamaBaseUrl.TrimEnd("/")
     "OLLAMA_MODEL" = "qwen3:8b"
-    "LLM_AUTO_ORDER" = "gemini,ollama"
-    "RAG_SERVICE_URL" = "http://100.85.88.100:8100"
+    "GEMINI_MODEL" = "gemini-3.5-flash"
+    "GEMINI_ALT_MODEL" = "gemini-3.8-flash"
+    "LLM_AUTO_ORDER" = "gemini,gemini_alt,ollama"
+    "RAG_SERVICE_URL" = $RagServiceUrl.TrimEnd("/")
     "RAG_API_KEY" = $ApiKey
 }
 $NewLines = New-Object 'System.Collections.Generic.List[string]'
 foreach ($Line in $ExistingLines) {
     $MatchedName = $null
     foreach ($Name in $Values.Keys) {
-        if ($Line -match ("^\s*" + [regex]::Escape($Name) + "\s*=")) {
-            $MatchedName = $Name
-            break
-        }
+        if ($Line -match ("^\s*" + [regex]::Escape($Name) + "\s*=")) { $MatchedName = $Name; break }
     }
-    if ($null -eq $MatchedName) {
-        $NewLines.Add([string]$Line)
-    }
+    if ($null -eq $MatchedName) { $NewLines.Add([string]$Line) }
 }
-foreach ($Name in $Values.Keys) {
-    $NewLines.Add("$Name=$($Values[$Name])")
-}
-$Utf8NoBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
-[System.IO.File]::WriteAllLines($EnvPath, $NewLines, $Utf8NoBom)
+foreach ($Name in $Values.Keys) { $NewLines.Add("$Name=$($Values[$Name])") }
+[System.IO.File]::WriteAllLines($EnvPath, $NewLines, (New-Object System.Text.UTF8Encoding -ArgumentList $false))
 
-# The running backend process and any child process will inherit these values.
 $env:RAG_API_KEY = $ApiKey
-$env:RAG_SERVICE_URL = "http://100.85.88.100:8100"
-
-if (-not (Test-Path ".\.venv\Scripts\python.exe")) {
-    py -3.12 -m venv .venv
-}
+$env:RAG_SERVICE_URL = $RagServiceUrl.TrimEnd("/")
+if (-not (Test-Path ".\.venv\Scripts\python.exe")) { py -3.12 -m venv .venv }
 $Python = (Resolve-Path ".\.venv\Scripts\python.exe").Path
 & $Python -m pip install --upgrade pip
 if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed." }
 & $Python -m pip install -r requirements.txt
 if ($LASTEXITCODE -ne 0) { throw "Backend dependency installation failed." }
 
-$RuleName = "DriveMate FastAPI 8000 from Samsung A56 Tailscale"
+$RuleName = "DriveMate FastAPI 8000 from trusted client"
 Get-NetFirewallRule -DisplayName $RuleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-New-NetFirewallRule -DisplayName $RuleName -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8000 -RemoteAddress "100.66.35.23" -Profile Any | Out-Null
-
-Write-Host "ASUS backend configured."
-Write-Host "Backend URL for Samsung A56: http://100.99.64.40:8000"
-Write-Host "RAG proxy target: http://100.85.88.100:8100"
-Write-Host "Existing GEMINI_API_KEY and other unrelated .env settings were preserved."
-Write-Host "Stop the old port-8000 server, then start with:"
-Write-Host ".\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000"
+New-NetFirewallRule -DisplayName $RuleName -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8000 -RemoteAddress $AllowedClientAddress -Profile Any | Out-Null
+Write-Host "Backend configuration updated. Existing unrelated .env settings were preserved."
+Write-Host "Configured Ollama and RAG endpoints from supplied parameters."
+Write-Host "Restart the backend service to apply the updated configuration."

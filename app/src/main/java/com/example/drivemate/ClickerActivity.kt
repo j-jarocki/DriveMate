@@ -11,7 +11,6 @@ import android.widget.LinearLayout
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -101,11 +100,14 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var nextCarButton: Button
     private lateinit var switchCarButton: Button
     private lateinit var eventChallengeButton: Button
-    private lateinit var clickerScroll: ScrollView
-    private lateinit var tuningHeader: TextView
+    private lateinit var navGarage: Button
     private lateinit var navRide: Button
     private lateinit var navTuning: Button
     private lateinit var navEvent: Button
+    private lateinit var garagePanel: View
+    private lateinit var ridePanel: View
+    private lateinit var tuningPanel: View
+    private lateinit var eventPanel: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,6 +116,7 @@ class ClickerActivity : AppCompatActivity() {
         loadState()
         nextRaidAt = System.currentTimeMillis() + randomRaidDelay()
         setupActions()
+        showTab(0)
         render()
     }
 
@@ -141,28 +144,23 @@ class ClickerActivity : AppCompatActivity() {
         nextCarButton = findViewById(R.id.nextCarButton)
         switchCarButton = findViewById(R.id.switchCarButton)
         eventChallengeButton = findViewById(R.id.eventChallengeButton)
-        clickerScroll = findViewById(R.id.clickerScroll)
-        tuningHeader = findViewById(R.id.tuningHeader)
+        navGarage = findViewById(R.id.navGarage)
         navRide = findViewById(R.id.navRide)
         navTuning = findViewById(R.id.navTuning)
         navEvent = findViewById(R.id.navEvent)
+        garagePanel = findViewById(R.id.garagePanel)
+        ridePanel = findViewById(R.id.ridePanel)
+        tuningPanel = findViewById(R.id.tuningPanel)
+        eventPanel = findViewById(R.id.eventPanel)
     }
 
     private fun setupActions() {
         throttleButton.setOnClickListener { earnFromClick() }
         eventChallengeButton.setOnClickListener { startLaunchChallenge() }
-        navRide.setOnClickListener {
-            selectMenuTab(navRide)
-            clickerScroll.smoothScrollTo(0, 0)
-        }
-        navTuning.setOnClickListener {
-            selectMenuTab(navTuning)
-            clickerScroll.smoothScrollTo(0, tuningHeader.top)
-        }
-        navEvent.setOnClickListener {
-            selectMenuTab(navEvent)
-            clickerScroll.smoothScrollTo(0, eventChallengeButton.top)
-        }
+        navGarage.setOnClickListener { showTab(0) }
+        navRide.setOnClickListener { showTab(1) }
+        navTuning.setOnClickListener { showTab(2) }
+        navEvent.setOnClickListener { showTab(3) }
         engineButton.setOnClickListener {
             if (raidState == 2 || (raidState == 1 && !engineOn)) {
                 toast(R.string.ug_wait_patrol)
@@ -415,10 +413,24 @@ class ClickerActivity : AppCompatActivity() {
         raidDialogText = message
     }
 
-    private fun selectMenuTab(selected: Button) {
-        navRide.setBackgroundResource(if (selected == navRide) R.drawable.clicker_button_cyan else R.drawable.clicker_button_dark)
-        navTuning.setBackgroundResource(if (selected == navTuning) R.drawable.clicker_button_cyan else R.drawable.clicker_button_dark)
-        navEvent.setBackgroundResource(if (selected == navEvent) R.drawable.clicker_button_cyan else R.drawable.clicker_button_dark)
+    /**
+     * Switches between real screens. The selected page is the only visible page;
+     * shared cash/REP header and navigation stay fixed above it.
+     */
+    private fun showTab(index: Int) {
+        garagePanel.visibility = if (index == 0) View.VISIBLE else View.GONE
+        ridePanel.visibility = if (index == 1) View.VISIBLE else View.GONE
+        tuningPanel.visibility = if (index == 2) View.VISIBLE else View.GONE
+        eventPanel.visibility = if (index == 3) View.VISIBLE else View.GONE
+
+        val tabs = listOf(navGarage, navRide, navTuning, navEvent)
+        tabs.forEachIndexed { tabIndex, button ->
+            val selected = tabIndex == index
+            button.setBackgroundResource(
+                if (selected) R.drawable.clicker_button_primary else R.drawable.clicker_button_dark
+            )
+            button.setTextColor(if (selected) Color.WHITE else Color.rgb(170, 182, 194))
+        }
     }
 
     private fun startLaunchChallenge() {
@@ -562,16 +574,16 @@ class ClickerActivity : AppCompatActivity() {
             else -> getString(R.string.ug_rank_nobody)
         }
         carNameText.text = getString(car.nameRes)
-        stageText.text = getString(R.string.ug_stage, bodyStages[activeCar], getString(R.string.ug_bodykit))
-        // Preferred asset names: ug_car_01_stage_1 (stages 1–3).
-        // Optional _on / _off variants control visible headlights from engine state only.
         val stageNumber = bodyStages[activeCar] + 1
+        stageText.text = getString(R.string.ug_stage, stageNumber, getString(R.string.ug_bodykit))
+        // Required art contract: ug_car_XX_stage_Y_lights_on/off.
+        // Engine state alone selects the matching complete garage+car image.
         val ugArtName = "ug_car_${(activeCar + 1).toString().padStart(2, '0')}_stage_${stageNumber}"
         val legacyArtName = car.artPrefix + "_s" + bodyStages[activeCar]
         val lightSuffix = if (engineOn) "on" else "off"
         val lightCandidates = listOf(
-            "${ugArtName}_${lightSuffix}",
             "${ugArtName}_lights_${lightSuffix}",
+            "${ugArtName}_${lightSuffix}",
             "${ugArtName}_${if (engineOn) "lit" else "unlit"}",
             "${legacyArtName}_${lightSuffix}",
             "${legacyArtName}_lights_${lightSuffix}",

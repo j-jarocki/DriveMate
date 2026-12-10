@@ -59,7 +59,13 @@
     <string name="ug_cooled">Silnik schłodzony. Możesz znów dodawać gazu.</string>
     <string name="ug_patrol_gone">Patrol odjechał. Droga wolna.</string>
     <string name="ug_ready">Klikaj gaz, aby zwiększać obroty i zarabiać.</string>
-    <string name="ug_nav_ride">AUTO</string>
+    <string name="ug_screen_title">DRIVEMATE // UNDERGROUND</string>
+    <string name="ug_garage_title">GARAŻ / WYBIERZ SWOJE AUTO</string>
+    <string name="ug_ride_title">RIDE / STEROWANIE SILNIKIEM</string>
+    <string name="ug_tuning_subtitle">ZBUDUJ SWOJĄ MASZYNĘ • ULEPSZENIA DOTYCZĄ AKTUALNEGO AUTA</string>
+    <string name="ug_event_title">WYDARZENIA / ULICZNE WYZWANIA</string>
+    <string name="ug_nav_garage">GARAŻ</string>
+    <string name="ug_nav_ride">RIDE</string>
     <string name="ug_nav_tuning">TUNING</string>
     <string name="ug_nav_event">WYDARZENIE</string>
     <string name="ug_tuning_header">TUNING TEGO SAMOCHODU</string>

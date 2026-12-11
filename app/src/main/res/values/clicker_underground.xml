@@ -87,8 +87,8 @@
     <string name="ug_briefcase_take_button">TAKE THE BRIEFCASE</string>
     <string name="ug_briefcase_cooldown_button">NEXT BRIEFCASE IN %1$d MIN</string>
     <string name="ug_briefcase_taken">BRIEFCASE SECURED: +%1$d $</string>
-    <string name="ug_briefcase_help">The case holds $2,500–$4,000. There is a 70 percent chance the police will track you within the next 15 minutes. If a raid starts, kill the engine within 6 seconds.</string>
-    <string name="ug_briefcase_risk_active">POLICE MAY SHOW UP! Risk remains active for %1$d min. Be ready to kill the engine.</string>
+    <string name="ug_briefcase_help">The case holds $2,500–$4,000. There is a 70 percent chance the police will track you within the next minute. If a raid starts, kill the engine within 6 seconds.</string>
+    <string name="ug_briefcase_risk_active">POLICE MAY SHOW UP! Risk remains active for %1$d sec. Be ready to kill the engine.</string>
     <string name="ug_briefcase_risk_cleared">You got away clean. The police never tracked the briefcase.</string>
     <string name="ug_briefcase_raid_triggered">The police tracked the briefcase. Survive the raid and wait for the patrol to leave.</string>
     <string name="ug_briefcase_clean_getaway">Cash secured. No raid this time.</string>

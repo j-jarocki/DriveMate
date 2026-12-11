@@ -238,7 +238,8 @@ class ClickerActivity : AppCompatActivity() {
          if (engineOn && !overheated) {
             // Passive income is intentionally retained: the running engine earns
             // a small baseline amount even when the player is not tapping.
-            cash += (1L + turboLevels[activeCar] / 2L)
+            val carIncomeFactor = carIncomeMultiplier()
+            cash += max(1L, (1L + turboLevels[activeCar] / 2L) * carIncomeFactor.toLong())
 
             // RPM rises from individual throttle taps and smoothly falls back
             // toward idle when the player stops tapping.
@@ -254,16 +255,18 @@ class ClickerActivity : AppCompatActivity() {
             val coolingFactor = (1.0 - cooling * 0.10).coerceAtLeast(0.25)
             if (rpm >= 6_000) {
                 val redlineLoad = ((rpm - 6_000) / 1_500.0).coerceIn(0.0, 1.0)
-                val redlineHeat = (0.25 + redlineLoad * 0.75) * turboHeat * coolingFactor
+                // Redline still creates heat, but sustained tapping remains playable.
+                // Cooling upgrades and low-load intervals meaningfully reduce the buildup.
+                val redlineHeat = (0.08 + redlineLoad * 0.22) * turboHeat * coolingFactor
                 temperature = (temperature + redlineHeat).coerceAtMost(125.0)
             } else {
-                val normalWarmup = if (rpm > idleRpm + 250) 0.08 else 0.04
-                val passiveCooling = 0.03 + cooling * 0.025
+                val normalWarmup = if (rpm > idleRpm + 250) 0.035 else 0.02
+                val passiveCooling = 0.05 + cooling * 0.04
                 temperature = (temperature + normalWarmup - passiveCooling)
                     .coerceIn(28.0, 68.0)
             }
 
-            if (rpm >= 6_000 && temperature >= 112) {
+            if (rpm >= 6_000 && temperature >= 118) {
                 overheated = true
                 engineOn = false
                 throttleHeld = false
@@ -271,7 +274,8 @@ class ClickerActivity : AppCompatActivity() {
                 statusMessage = 1
             }
         } else {
-            temperature = max(28.0, temperature - (1.8 + coolingLevels[activeCar] * 0.35))
+            // When the player lifts off or the engine shuts down, recover quickly.
+            temperature = max(28.0, temperature - (3.5 + coolingLevels[activeCar] * 0.55))
             rpm = 0
             if (overheated && temperature <= 65) {
                 overheated = false
@@ -364,8 +368,9 @@ class ClickerActivity : AppCompatActivity() {
         rpm = minOf(7_500, max(idleRpm, rpm) + rpmGain)
         lastRevAt = now
 
-        val multiplier = 1.0 + ecuLevels[activeCar] * 0.18 +
-            turboLevels[activeCar] * 0.35 + if (nosActive) 1.0 else 0.0
+        val multiplier = carIncomeMultiplier() * (1.0 + ecuLevels[activeCar] * 0.18 +
+            turboLevels[activeCar] * 0.35 + bodyStages[activeCar] * 0.12 +
+            if (nosActive) 1.0 else 0.0)
         val earned = max(1, (rpm / 1_000.0 * multiplier).toInt()).toLong()
         lastClickEarned = earned
         lastThrottleTapAt = now
@@ -382,7 +387,7 @@ class ClickerActivity : AppCompatActivity() {
 
         // Taps do not add artificial heat. The game loop heats the engine
         // according to sustained RPM, with overheating possible only at redline.
-        if (rpm >= 6_000 && temperature >= 112) {
+        if (rpm >= 6_000 && temperature >= 118) {
             overheated = true
             engineOn = false
             throttleHeld = false
@@ -391,6 +396,14 @@ class ClickerActivity : AppCompatActivity() {
         }
         saveState()
         render()
+    }
+
+    /** Higher-tier cars are expensive, but make every tap and passive tick more valuable. */
+    private fun carIncomeMultiplier(): Double = when (activeCar) {
+        0 -> 1.0
+        1 -> 1.8
+        2 -> 3.4
+        else -> 5.0
     }
 
     private fun challengeTargetTaps() = 18 + (launchChallengeLevel - 1) * 2
@@ -542,7 +555,11 @@ class ClickerActivity : AppCompatActivity() {
             1 -> ecuLevels[activeCar]++
             2 -> turboLevels[activeCar]++
             3 -> nosLevels[activeCar]++
-            4 -> bodyStages[activeCar]++
+            4 -> {
+                bodyStages[activeCar]++
+                // Visual upgrades build street reputation immediately.
+                rep += if (bodyStages[activeCar] == 1) 35 else 90
+            }
             5 -> coolingLevels[activeCar]++
         }
         saveState()

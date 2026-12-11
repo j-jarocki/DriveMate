@@ -2,7 +2,7 @@
 <resources>
     <string name="clicker_car_beater">BEATER</string>
     <string name="clicker_car_street">MIDNIGHT EXECUTIVE</string>
-    <string name="clicker_car_wangan">WANGAN COUPE</string>
+    <string name="clicker_car_wangan">AURORA COUPE</string>
     <string name="clicker_car_lancer">CHASER GT</string>
     <string name="clicker_car_apex">APEX PROTOTYPE</string>
     <string name="ug_wait_patrol">Wait until the patrol leaves.</string>
@@ -58,7 +58,13 @@
     <string name="ug_cooling_stock">COOLING: STOCK • BUY L1 / LESS HEAT • %1$d $</string>
     <string name="ug_cooling_level">COOLING L%1$d  •  %2$d $</string>
     <string name="ug_buy_car">BUY %1$s  •  %2$d $ / %3$d REP</string>
-    <string name="ug_switch_car">SWITCH ACTIVE CAR</string>
+    <string name="ug_choose_car">SELECT A CAR</string>
+    <string name="ug_car_choice_owned">%1$s — %2$s</string>
+    <string name="ug_car_choice_current">ACTIVE</string>
+    <string name="ug_car_choice_select">SELECT</string>
+    <string name="ug_car_choice_locked">%1$s — LOCKED • %2$d $ / %3$d REP</string>
+    <string name="ug_car_locked">This car is locked. Unlock it with the purchase button in the garage.</string>
+    <string name="ug_switch_car">CHOOSE CAR</string>
     <string name="ug_event_challenge_active">LAUNCH TEST • %1$d s • %2$d / %3$d TAPS</string>
     <string name="ug_event_challenge_cooldown">CHALLENGE AVAILABLE IN %1$d s</string>
     <string name="ug_event_challenge_start">CHALLENGE: LAUNCH TEST • START</string>

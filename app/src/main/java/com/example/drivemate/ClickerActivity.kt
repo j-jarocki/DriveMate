@@ -36,21 +36,22 @@ class ClickerActivity : AppCompatActivity() {
 
     private val cars = listOf(
         CarSpec(R.string.clicker_car_beater, "beater", 80, 0L, 0),
-        CarSpec(R.string.clicker_car_street, "street_compact", 145, 4_500L, 120),
-        CarSpec(R.string.clicker_car_wangan, "wangan_spec", 280, 22_000L, 500),
-        CarSpec(R.string.clicker_car_lancer, "lancer_evo", 360, 75_000L, 1_000)
+        CarSpec(R.string.clicker_car_street, "midnight_executive", 145, 4_500L, 120),
+        CarSpec(R.string.clicker_car_wangan, "aurora_coupe", 230, 35_000L, 600),
+        CarSpec(R.string.clicker_car_lancer, "chaser_gt", 360, 180_000L, 2_500),
+        CarSpec(R.string.clicker_car_apex, "apex_prototype", 520, 900_000L, 8_000)
     )
 
     private var cash = 250L
     private var rep = 0
     private var activeCar = 0
-    private val owned = booleanArrayOf(true, false, false, false)
-    private val engineLevels = IntArray(4) { 1 }
-    private val ecuLevels = IntArray(4) { 1 }
-    private val turboLevels = IntArray(4) { 0 }
-    private val nosLevels = IntArray(4) { 0 }
-    private val bodyStages = IntArray(4) { 0 }
-    private val coolingLevels = IntArray(4) { 0 }
+    private val owned = booleanArrayOf(true, false, false, false, false)
+    private val engineLevels = IntArray(5) { 1 }
+    private val ecuLevels = IntArray(5) { 1 }
+    private val turboLevels = IntArray(5) { 0 }
+    private val nosLevels = IntArray(5) { 0 }
+    private val bodyStages = IntArray(5) { 0 }
+    private val coolingLevels = IntArray(5) { 0 }
 
     private var engineOn = true
     private var throttleHeld = false
@@ -710,7 +711,8 @@ class ClickerActivity : AppCompatActivity() {
         0 -> 1.0
         1 -> 1.8
         2 -> 3.2
-        else -> 5.0
+        3 -> 5.0
+        else -> 8.0
     }
 
     private fun challengeTargetTaps(): Int = 18 + (launchChallengeLevel - 1) * 2
@@ -922,8 +924,8 @@ class ClickerActivity : AppCompatActivity() {
         cash = p.getLong("cash", 250L)
         rep = p.getInt("rep", 0)
         repProgress = p.getLong("rep_progress", 0L).coerceIn(0L, 149L)
-        activeCar = p.getInt("active_car", 0).coerceIn(0, 3)
-        for (i in 0..3) {
+        activeCar = p.getInt("active_car", 0).coerceIn(0, 4)
+        for (i in 0..4) {
             owned[i] = p.getBoolean("owned_" + i, i == 0)
             engineLevels[i] = p.getInt("engine_" + i, 1).coerceIn(1, 10)
             ecuLevels[i] = p.getInt("ecu_" + i, 1).coerceIn(1, 10)
@@ -958,7 +960,7 @@ class ClickerActivity : AppCompatActivity() {
         val edit = target.edit()
         edit.putLong("cash", legacy.getInt("money", 250).toLong().coerceAtLeast(0L))
         edit.putInt("active_car", oldCarLevel)
-        for (i in 0..3) {
+        for (i in 0..4) {
             edit.putBoolean("owned_$i", i <= oldCarLevel)
             edit.putInt("engine_$i", legacy.getInt("engine_lvl_$i", 1).coerceIn(1, 10))
             edit.putInt("ecu_$i", legacy.getInt("suspension_lvl_$i", 1).coerceIn(1, 10))
@@ -992,7 +994,7 @@ class ClickerActivity : AppCompatActivity() {
             putLong("briefcase_cooldown_until", briefcaseCooldownUntil)
             putLong("next_briefcase_offer_at", nextBriefcaseOfferAt)
             putLong("next_raid_at", nextRaidAt)
-            for (i in 0..3) {
+            for (i in 0..4) {
                 putBoolean("owned_" + i, owned[i])
                 putInt("engine_" + i, engineLevels[i])
                 putInt("ecu_" + i, ecuLevels[i])

@@ -206,7 +206,7 @@
                         android:layout_width="0dp"
                         android:layout_height="8dp"
                         android:layout_gravity="end|center_vertical"
-                        android:background="#66F04444" />
+                        android:background="#D9F04444" />
                     <View
                         android:id="@+id/rpmRedlineMarker"
                         android:layout_width="2dp"

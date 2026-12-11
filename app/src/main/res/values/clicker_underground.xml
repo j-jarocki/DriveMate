@@ -8,7 +8,7 @@
     <string name="ug_overheat">OVERHEAT! Release throttle and let the engine cool.</string>
     <string name="ug_event_challenge_won">CLEAN LAUNCH! +%1$d $ • +%2$d REP</string>
     <string name="ug_event_challenge_lost">NOT THIS TIME. Required: %1$d taps. Try again.</string>
-    <string name="ug_raid_warning">POLICE INCOMING! KILL ENGINE NOW — 6 SECONDS!</string>
+    <string name="ug_raid_warning">POLICE RAID! KILL THE ENGINE — 3 SECONDS!</string>
     <string name="ug_raid_engine_off">ENGINE OFF — HOLD POSITION UNTIL THE PATROL PASSES</string>
     <string name="ug_raid_failed">BUSTED! The police caught you.</string>
     <string name="ug_raid_failed_detail">LOSS: -%1$d $ CASH\nLOSS: -%2$d REP\nYou lost 50%% of your cash and 15%% of your reputation.</string>
@@ -87,9 +87,12 @@
     <string name="ug_briefcase_take_button">TAKE THE BRIEFCASE</string>
     <string name="ug_briefcase_cooldown_button">NEXT BRIEFCASE IN %1$d MIN</string>
     <string name="ug_briefcase_taken">BRIEFCASE SECURED: +%1$d $</string>
-    <string name="ug_briefcase_help">The case holds $2,500–$4,000. There is a 70 percent chance the police will track you within the next minute. If a raid starts, kill the engine within 6 seconds.</string>
+    <string name="ug_briefcase_help">A quick-cash opportunity has appeared.</string>
     <string name="ug_briefcase_risk_active">POLICE MAY SHOW UP! Risk remains active for %1$d sec. Be ready to kill the engine.</string>
     <string name="ug_briefcase_risk_cleared">You got away clean. The police never tracked the briefcase.</string>
     <string name="ug_briefcase_raid_triggered">The police tracked the briefcase. Survive the raid and wait for the patrol to leave.</string>
     <string name="ug_briefcase_clean_getaway">Cash secured. No raid this time.</string>
+    <string name="ug_briefcase_offer">Someone left a briefcase full of cash. Take it?</string>
+    <string name="ug_briefcase_leave">LEAVE IT</string>
+    <string name="ug_briefcase_take">TAKE THE CASE</string>
 </resources>

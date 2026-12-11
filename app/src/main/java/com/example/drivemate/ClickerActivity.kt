@@ -808,6 +808,7 @@ class ClickerActivity : AppCompatActivity() {
         switchCarButton.text = getString(R.string.ug_switch_car)
         val now = System.currentTimeMillis()
         val challengeSeconds = ((launchChallengeEndsAt - now + 999L) / 1_000L).coerceAtLeast(0L).toInt()
+        val targetTaps = challengeTargetTaps()
         eventChallengeButton.isEnabled = when {
             launchChallengeActive -> false
             now < launchChallengeCooldownUntil -> false
@@ -836,7 +837,6 @@ class ClickerActivity : AppCompatActivity() {
             )
             else -> getString(R.string.ug_event_challenge_start)
         }
-        val targetTaps = challengeTargetTaps()
         eventProgressBar.max = targetTaps
         eventProgressBar.progress = launchChallengeTaps.coerceIn(0, targetTaps)
 

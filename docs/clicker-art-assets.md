@@ -20,12 +20,12 @@ Each PNG must be a **complete garage scene with the car already placed in it**. 
 - `ug_car_01_stage_2_lights_on.jpeg` — Beater / Opel Corsa, stage 2, lights on.
 - `ug_car_01_stage_3_lights_off.jpeg` — Beater / Opel Corsa, stage 3, lights off.
 - `ug_car_01_stage_3_lights_on.jpeg` — Beater / Opel Corsa, stage 3, lights on.
-- `ug_car_02_stage_1_lights_off.png` — Midnight Sedan, stage 1, lights off.
-- `ug_car_02_stage_1_lights_on.png` — Midnight Sedan, stage 1, lights on.
-- `ug_car_02_stage_2_lights_off.png` — Midnight Sedan, stage 2, lights off.
-- `ug_car_02_stage_2_lights_on.png` — Midnight Sedan, stage 2, lights on.
-- `ug_car_02_stage_3_lights_off.png` — Midnight Sedan, stage 3, lights off.
-- `ug_car_02_stage_3_lights_on.png` — Midnight Sedan, stage 3, lights on.
+- `ug_car_02_stage_1_lights_off.png` — Midnight Executive, stage 1, lights off.
+- `ug_car_02_stage_1_lights_on.png` — Midnight Executive, stage 1, lights on.
+- `ug_car_02_stage_2_lights_off.png` — Midnight Executive, stage 2, lights off.
+- `ug_car_02_stage_2_lights_on.png` — Midnight Executive, stage 2, lights on.
+- `ug_car_02_stage_3_lights_off.png` — Midnight Executive, stage 3, lights off.
+- `ug_car_02_stage_3_lights_on.png` — Midnight Executive, stage 3, lights on.
 - `ug_car_03_stage_1_lights_off.png` — Wangan Coupe / Nissan 350Z, stage 1, lights off.
 - `ug_car_03_stage_1_lights_on.png` — Wangan Coupe / Nissan 350Z, stage 1, lights on.
 - `ug_car_03_stage_2_lights_off.png` — Wangan Coupe / Nissan 350Z, stage 2, lights off.

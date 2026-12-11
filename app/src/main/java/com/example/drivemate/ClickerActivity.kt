@@ -679,10 +679,32 @@ class ClickerActivity : AppCompatActivity() {
             toast(R.string.ug_wait_patrol)
             return
         }
-        val ownedCars = cars.indices.filter { owned[it] }
-        if (ownedCars.size < 2) return
-        activeCar = ownedCars.firstOrNull { it > activeCar } ?: ownedCars.first()
-        resetEngineForCarChange()
+
+        // Always let the player choose an exact vehicle. Never cycle/randomize
+        // the active car when the garage switch control is pressed.
+        val choices = cars.mapIndexed { index, car ->
+            val name = getString(car.nameRes)
+            if (owned[index]) {
+                getString(R.string.ug_car_choice_owned, name,
+                    if (index == activeCar) getString(R.string.ug_car_choice_current) else getString(R.string.ug_car_choice_select))
+            } else {
+                getString(R.string.ug_car_choice_locked, name, car.cashCost, car.repCost)
+            }
+        }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.ug_choose_car)
+            .setItems(choices) { _, selectedIndex ->
+                if (!owned[selectedIndex]) {
+                    Toast.makeText(this, R.string.ug_car_locked, Toast.LENGTH_SHORT).show()
+                    return@setItems
+                }
+                if (selectedIndex == activeCar) return@setItems
+                activeCar = selectedIndex
+                resetEngineForCarChange()
+            }
+            .setNegativeButton(R.string.ug_result_close, null)
+            .show()
     }
 
     private fun resetEngineForCarChange() {

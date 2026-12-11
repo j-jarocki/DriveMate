@@ -71,8 +71,22 @@ class ClickerActivity : AppCompatActivity() {
     private var launchChallengeEndsAt = 0L
     private var launchChallengeTaps = 0
     private var launchChallengeCooldownUntil = 0L
-    private var launchChallengeResultRes = 0
+    private var launchChallengeResultText = ""
     private var launchChallengeResultUntil = 0L
+    private var launchChallengeLevel = 1
+    private var challengeWins = 0
+    private var challengeLosses = 0
+    private var totalThrottleTaps = 0L
+    private var totalEarnedCash = 0L
+    private var raidsSurvived = 0
+    private var raidsFailed = 0
+    private var briefcaseCount = 0
+    private var briefcaseRaidPending = false
+    private var briefcaseLastRisk = false
+    private var briefcaseRaidTriggered = false
+    private var briefcaseRaidAt = 0L
+    private var briefcaseRaidWindowEndsAt = 0L
+    private var briefcaseCooldownUntil = 0L
     private var loop: Job? = null
     private var raidDialog: Dialog? = null
     private var raidDialogText: TextView? = null
@@ -101,20 +115,31 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var switchCarButton: Button
     private lateinit var eventChallengeButton: Button
     private lateinit var eventProgressBar: ProgressBar
+    private lateinit var briefcaseButton: Button
+    private lateinit var briefcaseStatusText: TextView
+    private lateinit var statsText: TextView
     private lateinit var artMissingText: TextView
     private lateinit var navGarage: Button
     private lateinit var navTuning: Button
     private lateinit var navEvent: Button
+    private lateinit var navStats: Button
     private lateinit var garagePanel: View
     private lateinit var tuningPanel: View
     private lateinit var eventPanel: View
+    private lateinit var statsPanel: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_clicker)
         bindViews()
         loadState()
-        nextRaidAt = System.currentTimeMillis() + randomRaidDelay()
+        val now = System.currentTimeMillis()
+        nextRaidAt = getSharedPreferences("clicker_v2", MODE_PRIVATE)
+            .getLong("next_raid_at", now + randomRaidDelay()).takeIf { it > now } ?: (now + randomRaidDelay())
+        if (briefcaseRaidPending && briefcaseRaidWindowEndsAt <= now) {
+            briefcaseRaidPending = false
+            briefcaseRaidAt = 0L
+        }
         setupActions()
         showTab(0)
         render()
@@ -145,21 +170,28 @@ class ClickerActivity : AppCompatActivity() {
         switchCarButton = findViewById(R.id.switchCarButton)
         eventChallengeButton = findViewById(R.id.eventChallengeButton)
         eventProgressBar = findViewById(R.id.eventProgressBar)
+        briefcaseButton = findViewById(R.id.briefcaseButton)
+        briefcaseStatusText = findViewById(R.id.briefcaseStatusText)
+        statsText = findViewById(R.id.statsText)
         artMissingText = findViewById(R.id.artMissingText)
         navGarage = findViewById(R.id.navGarage)
         navTuning = findViewById(R.id.navTuning)
         navEvent = findViewById(R.id.navEvent)
+        navStats = findViewById(R.id.navStats)
         garagePanel = findViewById(R.id.garagePanel)
         tuningPanel = findViewById(R.id.tuningPanel)
         eventPanel = findViewById(R.id.eventPanel)
+        statsPanel = findViewById(R.id.statsPanel)
     }
 
     private fun setupActions() {
         throttleButton.setOnClickListener { earnFromClick() }
         eventChallengeButton.setOnClickListener { startLaunchChallenge() }
+        briefcaseButton.setOnClickListener { takeBriefcase() }
         navGarage.setOnClickListener { showTab(0) }
         navTuning.setOnClickListener { showTab(1) }
         navEvent.setOnClickListener { showTab(2) }
+        navStats.setOnClickListener { showTab(3) }
         engineButton.setOnClickListener {
             if (raidState == 2 || (raidState == 1 && !engineOn)) {
                 toast(R.string.ug_wait_patrol)
@@ -216,7 +248,9 @@ class ClickerActivity : AppCompatActivity() {
          if (engineOn && !overheated) {
             // Passive income is intentionally retained: the running engine earns
             // a small baseline amount even when the player is not tapping.
-            cash += (1L + turboLevels[activeCar] / 2L)
+            val passiveEarned = 1L + turboLevels[activeCar] / 2L
+            cash += passiveEarned
+            totalEarnedCash += passiveEarned
 
             // RPM rises from individual throttle taps and smoothly falls back
             // toward idle when the player stops tapping.
@@ -256,7 +290,7 @@ class ClickerActivity : AppCompatActivity() {
         }
 
         if (launchChallengeActive && now >= launchChallengeEndsAt) {
-            finishLaunchChallenge(launchChallengeTaps >= 18)
+            finishLaunchChallenge(launchChallengeTaps >= challengeTargetTaps())
         }
 
         if (raidState == 1) {
@@ -271,10 +305,12 @@ class ClickerActivity : AppCompatActivity() {
                 val lostRep = if (rep > 0) max(1, (rep * 0.15).roundToInt()).coerceAtMost(rep) else 0
                 cash = (cash - lostCash).coerceAtLeast(0L)
                 rep = (rep - lostRep).coerceAtLeast(0)
+                raidsFailed++
                 statusMessage = 4
                 raidDialogText?.text = getString(R.string.ug_raid_failed_detail, lostCash, lostRep)
             } else {
                 rep += 30
+                raidsSurvived++
                 statusMessage = 3
                 raidDialogText?.text = getString(R.string.ug_raid_success)
             }
@@ -287,6 +323,24 @@ class ClickerActivity : AppCompatActivity() {
             raidDialog = null
             raidDialogText = null
             nextRaidAt = now + randomRaidDelay()
+        } else if (briefcaseRaidPending && now >= briefcaseRaidAt) {
+            when {
+                now >= briefcaseRaidWindowEndsAt -> {
+                    briefcaseRaidPending = false
+                    briefcaseRaidAt = 0L
+                }
+                engineOn && raidState == 0 && !launchChallengeActive -> {
+                    briefcaseRaidPending = false
+                    briefcaseRaidTriggered = true
+                    briefcaseRaidAt = 0L
+                    briefcaseRaidWindowEndsAt = 0L
+                    raidState = 1
+                    raidDeadline = now + 6_000L
+                    statusMessage = 6
+                    showRaidDialog()
+                }
+                else -> briefcaseRaidAt = now + 30_000L
+            }
         } else if (raidState == 0 && now >= nextRaidAt) {
             if (launchChallengeActive) {
                 nextRaidAt = now + 10_000L
@@ -322,6 +376,8 @@ class ClickerActivity : AppCompatActivity() {
         val earned = max(1, (rpm / 1_000.0 * multiplier).toInt()).toLong()
         lastClickEarned = earned
         lastThrottleTapAt = now
+        totalThrottleTaps++
+        totalEarnedCash += earned
         if (launchChallengeActive) launchChallengeTaps++
         throttleButton.animate().scaleX(0.97f).scaleY(0.97f).setDuration(45L).withEndAction {
             throttleButton.animate().scaleX(1f).scaleY(1f).setDuration(85L).start()
@@ -346,7 +402,7 @@ class ClickerActivity : AppCompatActivity() {
             rpm = 0
             toast(R.string.ug_overheat)
         }
-        if (launchChallengeActive && launchChallengeTaps >= 18) {
+        if (launchChallengeActive && launchChallengeTaps >= challengeTargetTaps()) {
             finishLaunchChallenge(true)
         } else {
             saveState()
@@ -421,8 +477,9 @@ class ClickerActivity : AppCompatActivity() {
         garagePanel.visibility = if (index == 0) View.VISIBLE else View.GONE
         tuningPanel.visibility = if (index == 1) View.VISIBLE else View.GONE
         eventPanel.visibility = if (index == 2) View.VISIBLE else View.GONE
+        statsPanel.visibility = if (index == 3) View.VISIBLE else View.GONE
 
-        val tabs = listOf(navGarage, navTuning, navEvent)
+        val tabs = listOf(navGarage, navTuning, navEvent, navStats)
         tabs.forEachIndexed { tabIndex, button ->
             val selected = tabIndex == index
             button.setBackgroundResource(
@@ -440,9 +497,9 @@ class ClickerActivity : AppCompatActivity() {
         }
         if (now < launchChallengeCooldownUntil) return
         launchChallengeActive = true
-        launchChallengeEndsAt = now + 15_000L
+        launchChallengeEndsAt = now + challengeDurationSeconds() * 1_000L
         launchChallengeTaps = 0
-        launchChallengeResultRes = 0
+        launchChallengeResultText = ""
         launchChallengeResultUntil = 0L
         showTab(0)
         render()
@@ -453,11 +510,17 @@ class ClickerActivity : AppCompatActivity() {
         launchChallengeActive = false
         launchChallengeCooldownUntil = System.currentTimeMillis() + 90_000L
         if (won) {
-            cash += 750L
-            rep += 45
-            launchChallengeResultRes = R.string.ug_event_challenge_won
+            val cashReward = challengeCashReward()
+            val repReward = challengeRepReward()
+            cash += cashReward
+            totalEarnedCash += cashReward
+            rep += repReward
+            challengeWins++
+            launchChallengeResultText = getString(R.string.ug_event_challenge_won, cashReward, repReward)
+            launchChallengeLevel = (launchChallengeLevel + 1).coerceAtMost(30)
         } else {
-            launchChallengeResultRes = R.string.ug_event_challenge_lost
+            challengeLosses++
+            launchChallengeResultText = getString(R.string.ug_event_challenge_lost, challengeTargetTaps())
         }
         launchChallengeResultUntil = System.currentTimeMillis() + 8_000L
         saveState()
@@ -483,7 +546,7 @@ class ClickerActivity : AppCompatActivity() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
         val details = TextView(this).apply {
-            text = getString(launchChallengeResultRes)
+            text = launchChallengeResultText
             setTextColor(Color.WHITE)
             textSize = 17f
             gravity = Gravity.CENTER
@@ -617,7 +680,38 @@ class ClickerActivity : AppCompatActivity() {
         render()
     }
 
-    private fun randomRaidDelay() = Random.nextLong(180_000L, 300_001L)
+    // Ordinary patrols are uncommon; the briefcase is the high-risk event.
+    private fun randomRaidDelay() = Random.nextLong(900_000L, 1_500_001L)
+
+    private fun challengeTargetTaps(): Int = 18 + ((launchChallengeLevel - 1) / 2)
+    private fun challengeDurationSeconds(): Int = (15 - ((launchChallengeLevel - 1) / 5)).coerceAtLeast(12)
+    private fun challengeCashReward(): Long = 750L + (launchChallengeLevel - 1) * 100L
+    private fun challengeRepReward(): Int = 45 + (launchChallengeLevel - 1) * 5
+
+    private fun takeBriefcase() {
+        val now = System.currentTimeMillis()
+        if (now < briefcaseCooldownUntil || raidState != 0 || launchChallengeActive) return
+        val reward = Random.nextLong(2_500L, 4_001L)
+        cash += reward
+        totalEarnedCash += reward
+        briefcaseCount++
+        briefcaseCooldownUntil = now + 30L * 60L * 1_000L
+        briefcaseLastRisk = Random.nextInt(100) < 70
+        briefcaseRaidTriggered = false
+        if (briefcaseLastRisk) {
+            briefcaseRaidPending = true
+            briefcaseRaidAt = now + Random.nextLong(60_000L, 14L * 60L * 1_000L + 1L)
+            briefcaseRaidWindowEndsAt = now + 15L * 60L * 1_000L
+            nextRaidAt = maxOf(nextRaidAt, briefcaseRaidWindowEndsAt + randomRaidDelay())
+        } else {
+            briefcaseRaidPending = false
+            briefcaseRaidAt = 0L
+            briefcaseRaidWindowEndsAt = 0L
+        }
+        Toast.makeText(this, getString(R.string.ug_briefcase_taken, reward), Toast.LENGTH_LONG).show()
+        saveState()
+        render()
+    }
 
     private fun render() {
         val car = cars[activeCar]
@@ -719,27 +813,43 @@ class ClickerActivity : AppCompatActivity() {
             now < launchChallengeCooldownUntil -> false
             else -> engineOn && !overheated && raidState == 0
         }
+        briefcaseButton.isEnabled = now >= briefcaseCooldownUntil && raidState == 0 && !launchChallengeActive
+        briefcaseButton.alpha = if (briefcaseButton.isEnabled) 1f else 0.55f
+        briefcaseButton.text = if (now < briefcaseCooldownUntil) {
+            getString(R.string.ug_briefcase_cooldown_button,
+                ((briefcaseCooldownUntil - now + 59_999L) / 60_000L).toInt())
+        } else getString(R.string.ug_briefcase_take_button)
+        briefcaseStatusText.text = when {
+            briefcaseRaidPending -> getString(R.string.ug_briefcase_risk_active,
+                ((briefcaseRaidWindowEndsAt - now + 59_999L) / 60_000L).coerceAtLeast(0L))
+            briefcaseRaidTriggered -> getString(R.string.ug_briefcase_raid_triggered)
+            now < briefcaseCooldownUntil && briefcaseLastRisk -> getString(R.string.ug_briefcase_risk_cleared)
+            now < briefcaseCooldownUntil -> getString(R.string.ug_briefcase_clean_getaway)
+            else -> getString(R.string.ug_briefcase_help)
+        }
         eventChallengeButton.alpha = if (eventChallengeButton.isEnabled || launchChallengeActive) 1f else 0.55f
         eventChallengeButton.text = when {
-            launchChallengeActive -> getString(R.string.ug_event_challenge_active, challengeSeconds, launchChallengeTaps)
+            launchChallengeActive -> getString(R.string.ug_event_challenge_active, challengeSeconds, launchChallengeTaps, targetTaps)
             now < launchChallengeCooldownUntil -> getString(
                 R.string.ug_event_challenge_cooldown,
                 ((launchChallengeCooldownUntil - now + 999L) / 1_000L).toInt()
             )
             else -> getString(R.string.ug_event_challenge_start)
         }
-        eventProgressBar.max = 18
-        eventProgressBar.progress = launchChallengeTaps.coerceIn(0, 18)
+        val targetTaps = challengeTargetTaps()
+        eventProgressBar.max = targetTaps
+        eventProgressBar.progress = launchChallengeTaps.coerceIn(0, targetTaps)
 
         eventText.text = when {
             launchChallengeActive -> getString(
                 R.string.ug_event_live_status,
                 challengeSeconds,
                 launchChallengeTaps,
-                (18 - launchChallengeTaps).coerceAtLeast(0)
+                (targetTaps - launchChallengeTaps).coerceAtLeast(0),
+                targetTaps
             )
             raidState == 1 -> getString(R.string.ug_raid_warning)
-            launchChallengeResultRes != 0 && now < launchChallengeResultUntil -> getString(launchChallengeResultRes)
+            launchChallengeResultText.isNotEmpty() && now < launchChallengeResultUntil -> launchChallengeResultText
 
             raidState == 2 -> getString(R.string.ug_wait_patrol)
             statusMessage == 1 -> getString(R.string.ug_overheat)
@@ -749,6 +859,11 @@ class ClickerActivity : AppCompatActivity() {
             statusMessage == 5 -> getString(R.string.ug_patrol_gone)
             else -> getString(R.string.ug_ready)
         }
+        statsText.text = getString(
+            R.string.ug_stats_summary,
+            cash, rep, totalEarnedCash, totalThrottleTaps, launchChallengeLevel,
+            challengeWins, challengeLosses, briefcaseCount, raidsSurvived, raidsFailed
+        )
     }
 
     private fun loadState() {
@@ -771,6 +886,20 @@ class ClickerActivity : AppCompatActivity() {
             coolingLevels[i] = p.getInt("cooling_" + i, 0).coerceIn(0, 10)
         }
         if (!owned[activeCar]) activeCar = 0
+        launchChallengeLevel = p.getInt("challenge_level", 1).coerceIn(1, 30)
+        challengeWins = p.getInt("challenge_wins", 0).coerceAtLeast(0)
+        challengeLosses = p.getInt("challenge_losses", 0).coerceAtLeast(0)
+        totalThrottleTaps = p.getLong("total_throttle_taps", 0L).coerceAtLeast(0L)
+        totalEarnedCash = p.getLong("total_earned_cash", 0L).coerceAtLeast(0L)
+        raidsSurvived = p.getInt("raids_survived", 0).coerceAtLeast(0)
+        raidsFailed = p.getInt("raids_failed", 0).coerceAtLeast(0)
+        briefcaseCount = p.getInt("briefcase_count", 0).coerceAtLeast(0)
+        briefcaseRaidPending = p.getBoolean("briefcase_raid_pending", false)
+        briefcaseLastRisk = p.getBoolean("briefcase_last_risk", false)
+        briefcaseRaidTriggered = p.getBoolean("briefcase_raid_triggered", false)
+        briefcaseRaidAt = p.getLong("briefcase_raid_at", 0L)
+        briefcaseRaidWindowEndsAt = p.getLong("briefcase_raid_window_ends_at", 0L)
+        briefcaseCooldownUntil = p.getLong("briefcase_cooldown_until", 0L)
     }
 
     /** One-time import from the original clicker_final save; the old save is never modified. */
@@ -799,6 +928,21 @@ class ClickerActivity : AppCompatActivity() {
             putInt("rep", rep)
             putLong("rep_progress", repProgress)
             putInt("active_car", activeCar)
+            putInt("challenge_level", launchChallengeLevel)
+            putInt("challenge_wins", challengeWins)
+            putInt("challenge_losses", challengeLosses)
+            putLong("total_throttle_taps", totalThrottleTaps)
+            putLong("total_earned_cash", totalEarnedCash)
+            putInt("raids_survived", raidsSurvived)
+            putInt("raids_failed", raidsFailed)
+            putInt("briefcase_count", briefcaseCount)
+            putBoolean("briefcase_raid_pending", briefcaseRaidPending)
+            putBoolean("briefcase_last_risk", briefcaseLastRisk)
+            putBoolean("briefcase_raid_triggered", briefcaseRaidTriggered)
+            putLong("briefcase_raid_at", briefcaseRaidAt)
+            putLong("briefcase_raid_window_ends_at", briefcaseRaidWindowEndsAt)
+            putLong("briefcase_cooldown_until", briefcaseCooldownUntil)
+            putLong("next_raid_at", nextRaidAt)
             for (i in 0..3) {
                 putBoolean("owned_" + i, owned[i])
                 putInt("engine_" + i, engineLevels[i])

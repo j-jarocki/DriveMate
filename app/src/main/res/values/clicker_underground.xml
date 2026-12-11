@@ -6,8 +6,8 @@
     <string name="clicker_car_lancer">LANCER EVO</string>
     <string name="ug_wait_patrol">Wait until the patrol leaves.</string>
     <string name="ug_overheat">OVERHEAT! Release throttle and let the engine cool.</string>
-    <string name="ug_event_challenge_won">CLEAN LAUNCH! +750 $ • +45 REP</string>
-    <string name="ug_event_challenge_lost">NOT THIS TIME. Try again shortly.</string>
+    <string name="ug_event_challenge_won">CLEAN LAUNCH! +%1$d $ • +%2$d REP</string>
+    <string name="ug_event_challenge_lost">NOT THIS TIME. Required: %1$d taps. Try again.</string>
     <string name="ug_raid_warning">POLICE INCOMING! KILL ENGINE NOW — 6 SECONDS!</string>
     <string name="ug_raid_engine_off">ENGINE OFF — HOLD POSITION UNTIL THE PATROL PASSES</string>
     <string name="ug_raid_failed">BUSTED! The police caught you.</string>
@@ -58,7 +58,7 @@
     <string name="ug_cooling_level">COOLING L%1$d  •  %2$d $</string>
     <string name="ug_buy_car">BUY %1$s  •  %2$d $ / %3$d REP</string>
     <string name="ug_switch_car">SWITCH ACTIVE CAR</string>
-    <string name="ug_event_challenge_active">LAUNCH TEST • %1$d s • %2$d / 18 TAPS</string>
+    <string name="ug_event_challenge_active">LAUNCH TEST • %1$d s • %2$d / %3$d TAPS</string>
     <string name="ug_event_challenge_cooldown">CHALLENGE AVAILABLE IN %1$d s</string>
     <string name="ug_event_challenge_start">CHALLENGE: LAUNCH TEST • START</string>
     <string name="ug_cooled">Engine cooled. You can rev again.</string>
@@ -67,7 +67,7 @@
     
     <string name="ug_garage_title">GARAGE / SELECT YOUR RIDE</string>
     <string name="ug_ride_title">ENGINE CONTROL</string>
-    <string name="ug_tuning_subtitle">BUILD YOUR MACHINE • UPGRADES APPLY TO THE ACTIVE CAR</string>
+    <string name="ug_tuning_subtitle">ENGINE • ECU • TURBO • BODY • COOLING</string>
     <string name="ug_event_title">EVENTS / STREET CHALLENGES</string>
     <string name="ug_nav_garage">GARAGE</string>
     <string name="ug_nav_upgrades">UPGRADES</string>
@@ -77,6 +77,19 @@
     <string name="ug_missing_art">MISSING ART: %1$s\nAdd the PNG to drawable-nodpi. Legacy car images are not used.</string>
     <string name="ug_event_tap_remaining">TAP THROTTLE • %1$d TAPS LEFT</string>
     <string name="ug_event_tap_idle">START THE EVENT TO USE THE THROTTLE</string>
-    <string name="ug_event_live_status">EVENT ACTIVE\nTIME: %1$d s\nCOMPLETED: %2$d / 18\nREMAINING: %3$d TAPS</string>
-    <string name="ug_event_help">Complete 18 taps in 15 seconds. Activate the event here, then use the garage throttle. A result screen appears when the event ends.</string>
+    <string name="ug_event_live_status">EVENT ACTIVE\nTIME: %1$d s\nCOMPLETED: %2$d / %4$d\nREMAINING: %3$d TAPS</string>
+    <string name="ug_event_help">Activate the launch test here, then return to the garage and tap the throttle. Each win raises the challenge slowly: a few extra taps are required, and the time limit only tightens every few levels. A result screen appears after each attempt.</string>
+
+    <string name="ug_nav_stats">STATS</string>
+    <string name="ug_stats_title">DRIVER STATISTICS</string>
+    <string name="ug_stats_summary">CASH: %1$d $\nREP: %2$d\nTOTAL EARNED: %3$d $\nTHROTTLE TAPS: %4$d\nCHALLENGE LEVEL: %5$d\nCHALLENGES: %6$d WON / %7$d LOST\nBRIEFCASES: %8$d\nPOLICE RAIDS: %9$d ESCAPED / %10$d BUSTED</string>
+    <string name="ug_briefcase_title">OPPORTUNITY: CASH BRIEFCASE</string>
+    <string name="ug_briefcase_take_button">TAKE THE BRIEFCASE</string>
+    <string name="ug_briefcase_cooldown_button">NEXT BRIEFCASE IN %1$d MIN</string>
+    <string name="ug_briefcase_taken">BRIEFCASE SECURED: +%1$d $</string>
+    <string name="ug_briefcase_help">The case holds $2,500–$4,000. There is a 70%% chance the police will track you within the next 15 minutes. If a raid starts, kill the engine within 6 seconds.</string>
+    <string name="ug_briefcase_risk_active">POLICE MAY SHOW UP! Risk remains active for %1$d min. Be ready to kill the engine.</string>
+    <string name="ug_briefcase_risk_cleared">You got away clean. The police never tracked the briefcase.</string>
+    <string name="ug_briefcase_raid_triggered">The police tracked the briefcase. Survive the raid and wait for the patrol to leave.</string>
+    <string name="ug_briefcase_clean_getaway">Cash secured. No raid this time.</string>
 </resources>

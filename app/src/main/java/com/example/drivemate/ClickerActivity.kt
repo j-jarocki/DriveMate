@@ -285,7 +285,7 @@ class ClickerActivity : AppCompatActivity() {
             if (launchChallengeTaps >= challengeTargetTaps()) {
                 cash += challengeCashReward()
                 rep += challengeRepReward()
-                launchChallengeLevel = (launchChallengeLevel + 1).coerceAtMost(10)
+                launchChallengeLevel++
                 statusMessage = 7
                 launchChallengeResultRes = R.string.ug_event_challenge_won
             } else {
@@ -357,9 +357,9 @@ class ClickerActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
         val nosActive = now < nosUntil
         val idleRpm = 900 + engineLevels[activeCar] * 35
-        val rpmGain = 260 + engineLevels[activeCar] * 12 +
-            ecuLevels[activeCar] * 8 + turboLevels[activeCar] * 15 +
-            if (nosActive) 90 else 0
+        val rpmGain = 220 + engineLevels[activeCar] * 10 +
+            ecuLevels[activeCar] * 6 + turboLevels[activeCar] * 10 +
+            if (nosActive) 75 else 0
         rpm = minOf(7_500, max(idleRpm, rpm) + rpmGain)
         lastRevAt = now
 
@@ -399,8 +399,8 @@ class ClickerActivity : AppCompatActivity() {
 
     private fun challengeTargetTaps() = 18 + (launchChallengeLevel - 1) * 2
     private fun challengeDurationSeconds() = 15 + (launchChallengeLevel - 1) / 3
-    private fun challengeCashReward() = (750.0 * (1.0 + (launchChallengeLevel - 1) * 0.18)).toLong()
-    private fun challengeRepReward() = 45 + (launchChallengeLevel - 1) * 8
+    private fun challengeCashReward() = (750.0 * (1.0 + (launchChallengeLevel - 1) * 0.12)).toLong()
+    private fun challengeRepReward() = 45 + (launchChallengeLevel - 1) * 6
 
     private fun showBriefcaseOffer() {
         val now = System.currentTimeMillis()
@@ -775,7 +775,7 @@ class ClickerActivity : AppCompatActivity() {
         cash = p.getLong("cash", 250L)
         rep = p.getInt("rep", 0)
         repProgress = p.getLong("rep_progress", 0L).coerceIn(0L, 149L)
-        launchChallengeLevel = p.getInt("challenge_level", 1).coerceIn(1, 10)
+        launchChallengeLevel = p.getInt("challenge_level", 1).coerceAtLeast(1)
         briefcaseRiskUntil = p.getLong("briefcase_risk_until", 0L)
         briefcaseRaidAt = p.getLong("briefcase_raid_at", 0L)
         briefcaseCooldownUntil = p.getLong("briefcase_cooldown_until", 0L)

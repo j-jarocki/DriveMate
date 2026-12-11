@@ -6,7 +6,7 @@
     <string name="clicker_car_lancer">LANCER EVO</string>
     <string name="ug_wait_patrol">Wait until the patrol leaves.</string>
     <string name="ug_overheat">OVERHEAT! Release throttle and let the engine cool.</string>
-    <string name="ug_event_challenge_won">CLEAN LAUNCH! +750 $ • +45 REP</string>
+    <string name="ug_event_challenge_won">CLEAN LAUNCH! Challenge completed — next tier unlocked.</string>
     <string name="ug_event_challenge_lost">NOT THIS TIME. Try again shortly.</string>
     <string name="ug_raid_warning">POLICE INCOMING! KILL ENGINE NOW — 6 SECONDS!</string>
     <string name="ug_raid_engine_off">ENGINE OFF — HOLD POSITION UNTIL THE PATROL PASSES</string>
@@ -54,7 +54,7 @@
     <string name="ug_cooling_level">COOLING L%1$d  •  %2$d $</string>
     <string name="ug_buy_car">BUY %1$s  •  %2$d $ / %3$d REP</string>
     <string name="ug_switch_car">SWITCH ACTIVE CAR</string>
-    <string name="ug_event_challenge_active">LAUNCH TEST • %1$d s • %2$d / 18 TAPS</string>
+    <string name="ug_event_challenge_active">STREET CHALLENGE • %1$d s • %2$d / %3$d TAPS</string>
     <string name="ug_event_challenge_cooldown">CHALLENGE AVAILABLE IN %1$d s</string>
     <string name="ug_event_challenge_start">CHALLENGE: LAUNCH TEST • START</string>
     <string name="ug_cooled">Engine cooled. You can rev again.</string>
@@ -64,4 +64,13 @@
     <string name="ug_nav_tuning">TUNING</string>
     <string name="ug_nav_event">EVENT</string>
     <string name="ug_tuning_header">PER-CAR TUNING</string>
+    <string name="ug_briefcase_title">OPPORTUNITY: CASH BRIEFCASE</string>
+    <string name="ug_briefcase_offer">A briefcase containing $4,000 has been found. Take it, but police have a 72% chance to locate you and raid you during the next 15 minutes. You risk losing cash.</string>
+    <string name="ug_briefcase_take">TAKE THE CASE • +$4,000</string>
+    <string name="ug_briefcase_leave">WALK AWAY</string>
+    <string name="ug_briefcase_button">EVENT: CASH BRIEFCASE</string>
+    <string name="ug_briefcase_risk_active">RAID RISK ACTIVE • %1$d:%2$02d</string>
+    <string name="ug_briefcase_cooldown">BRIEFCASE AVAILABLE IN ABOUT %1$d MIN</string>
+    <string name="ug_briefcase_taken">BRIEFCASE TAKEN: +$4,000. Watch for police for 15 minutes!</string>
+    <string name="ug_challenge_level">STREET CHALLENGE • LEVEL %1$d • TARGET: %2$d TAPS • REWARD: %3$d $ / %4$d REP</string>
 </resources>

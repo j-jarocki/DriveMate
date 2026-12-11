@@ -187,14 +187,33 @@
                     android:textSize="29sp"
                     android:textStyle="bold" />
 
-                <ProgressBar
-                    android:id="@+id/rpmProgress"
-                    style="?android:attr/progressBarStyleHorizontal"
+                <FrameLayout
+                    android:id="@+id/rpmGaugeContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="8dp"
-                    android:max="100"
-                    android:progressTint="#20C8E8"
-                    android:progressBackgroundTint="#34414D" />
+                    android:layout_height="12dp"
+                    android:layout_marginTop="3dp">
+                    <ProgressBar
+                        android:id="@+id/rpmProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="8dp"
+                        android:layout_gravity="center_vertical"
+                        android:max="100"
+                        android:progressTint="#20C8E8"
+                        android:progressBackgroundTint="#34414D" />
+                    <View
+                        android:id="@+id/rpmRedZone"
+                        android:layout_width="0dp"
+                        android:layout_height="8dp"
+                        android:layout_gravity="end|center_vertical"
+                        android:background="#66F04444" />
+                    <View
+                        android:id="@+id/rpmRedlineMarker"
+                        android:layout_width="2dp"
+                        android:layout_height="12dp"
+                        android:layout_gravity="end|center_vertical"
+                        android:background="#FFFF6262" />
+                </FrameLayout>
             </LinearLayout>
 
             <TextView
@@ -270,6 +289,17 @@
             android:textStyle="bold"
             android:letterSpacing="0.04"
             android:background="@drawable/clicker_button_cyan" />
+        <Button
+            android:id="@+id/briefcaseEventButton"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="6dp"
+            android:text="@string/ug_briefcase_button"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.04"
+            android:backgroundTint="#A85B22" />
 
         <TextView
             android:id="@+id/tuningHeader"

@@ -6,7 +6,7 @@
     <string name="clicker_car_lancer">LANCER EVO</string>
     <string name="ug_wait_patrol">Poczekaj, aż patrol odjedzie.</string>
     <string name="ug_overheat">PRZEGRZANIE! Puść gaz i schłodź silnik.</string>
-    <string name="ug_event_challenge_won">ŚWIETNY START! +750 $ • +45 REP</string>
+    <string name="ug_event_challenge_won">ŚWIETNY START! Wyzwanie ukończone — kolejny poziom odblokowany.</string>
     <string name="ug_event_challenge_lost">NIE TYM RAZEM. Spróbuj ponownie za chwilę.</string>
     <string name="ug_raid_warning">POLICJA NADJEŻDŻA! ZGAŚ SILNIK — MASZ 6 SEKUND!</string>
     <string name="ug_raid_engine_off">SILNIK ZGASZONY — NIE RUSZAJ SIĘ, CZEKAJ NA PATROL</string>
@@ -53,7 +53,7 @@
     <string name="ug_cooling_level">CHŁODZENIE L%1$d  •  %2$d $</string>
     <string name="ug_buy_car">KUP %1$s  •  %2$d $ / %3$d REP</string>
     <string name="ug_switch_car">ZMIEN AKTYWNE AUTO</string>
-    <string name="ug_event_challenge_active">PRÓBA PRZYŚPIESZENIA • %1$d s • %2$d / 18 KLIKNIĘĆ</string>
+    <string name="ug_event_challenge_active">ULICZNE WYZWANIE • %1$d s • %2$d / %3$d KLIKNIĘĆ</string>
     <string name="ug_event_challenge_cooldown">WYZWANIE DOSTĘPNE ZA %1$d s</string>
     <string name="ug_event_challenge_start">WYZWANIE: PRÓBA PRZYŚPIESZENIA • START</string>
     <string name="ug_cooled">Silnik schłodzony. Możesz znów dodawać gazu.</string>
@@ -64,4 +64,13 @@
     <string name="ug_nav_event">WYDARZENIE</string>
     <string name="ug_tuning_header">TUNING TEGO SAMOCHODU</string>
     <string name="ug_car_purchased">Odblokowano samochód — możesz go teraz wybrać.</string>
+    <string name="ug_briefcase_title">OKAZJA: WALIZKA Z GOTÓWKĄ</string>
+    <string name="ug_briefcase_offer">Na zapleczu znaleziono walizkę z 4 000 $. Możesz ją zabrać, ale przez następne 15 minut policja ma 72% szans na namierzenie Cię i przeprowadzenie nalotu. Ryzykujesz utratę pieniędzy.</string>
+    <string name="ug_briefcase_take">ZABIERZ WALIZKĘ • +4 000 $</string>
+    <string name="ug_briefcase_leave">ODPUŚĆ</string>
+    <string name="ug_briefcase_button">WYDARZENIE: WALIZKA Z PIENIĘDZMI</string>
+    <string name="ug_briefcase_risk_active">UWAGA: RYZYKO NALOTU • %1$d:%2$02d</string>
+    <string name="ug_briefcase_cooldown">WALIZKA DOSTĘPNA ZA OK. %1$d MIN</string>
+    <string name="ug_briefcase_taken">WALIZKA ZABRANA: +4 000 $. Przez 15 minut uważaj na policję!</string>
+    <string name="ug_challenge_level">ULICZNE WYZWANIE • POZIOM %1$d • CEL: %2$d KLIKNIĘĆ • NAGRODA: %3$d $ / %4$d REP</string>
 </resources>

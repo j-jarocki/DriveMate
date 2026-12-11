@@ -3,7 +3,8 @@
     <string name="clicker_car_beater">BEATER</string>
     <string name="clicker_car_street">MIDNIGHT EXECUTIVE</string>
     <string name="clicker_car_wangan">WANGAN COUPE</string>
-    <string name="clicker_car_lancer">LANCER EVO</string>
+    <string name="clicker_car_lancer">CHASER GT</string>
+    <string name="clicker_car_apex">APEX PROTOTYPE</string>
     <string name="ug_wait_patrol">Wait until the patrol leaves.</string>
     <string name="ug_overheat">OVERHEAT! Release throttle and let the engine cool.</string>
     <string name="ug_event_challenge_won">CLEAN LAUNCH! +%1$d $ • +%2$d REP</string>

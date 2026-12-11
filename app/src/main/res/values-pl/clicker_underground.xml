@@ -87,7 +87,7 @@
     <string name="ug_briefcase_take_button">ZGARNIJ WALIZKĘ</string>
     <string name="ug_briefcase_cooldown_button">KOLEJNA WALIZKA ZA %1$d MIN</string>
     <string name="ug_briefcase_taken">WALIZKA ZGARNIĘTA: +%1$d $</string>
-    <string name="ug_briefcase_help">W walizce jest 2 500–4 000 $. Jest 70%% szans, że policja namierzy Cię w ciągu następnych 15 minut. Jeśli dojdzie do nalotu, zgaś silnik w 6 sekund.</string>
+    <string name="ug_briefcase_help">W walizce jest 2 500–4 000 $. Jest 70 procent szans, że policja namierzy Cię w ciągu następnych 15 minut. Jeśli dojdzie do nalotu, zgaś silnik w 6 sekund.</string>
     <string name="ug_briefcase_risk_active">POLICJA MOŻE WPAŚĆ! Ryzyko aktywne jeszcze przez %1$d min. Bądź gotowy zgasić silnik.</string>
     <string name="ug_briefcase_risk_cleared">Wyszedłeś z tego cało. Patrol nie namierzył walizki.</string>
     <string name="ug_briefcase_raid_triggered">Policja namierzyła walizkę. Przetrwaj nalot i przeczekaj patrol.</string>

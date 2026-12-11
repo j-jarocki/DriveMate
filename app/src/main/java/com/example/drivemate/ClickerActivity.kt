@@ -239,7 +239,7 @@ class ClickerActivity : AppCompatActivity() {
             // Passive income is intentionally retained: the running engine earns
             // a small baseline amount even when the player is not tapping.
             val carIncomeFactor = carIncomeMultiplier()
-            cash += max(1L, (1L + turboLevels[activeCar] / 2L) * carIncomeFactor.toLong())
+            cash += max(1L, ((1L + turboLevels[activeCar] / 2L) * carIncomeFactor).roundToInt().toLong())
 
             // RPM rises from individual throttle taps and smoothly falls back
             // toward idle when the player stops tapping.
@@ -408,7 +408,8 @@ class ClickerActivity : AppCompatActivity() {
 
     private fun challengeTargetTaps() = 18 + (launchChallengeLevel - 1) * 2
     private fun challengeDurationSeconds() = 15 + (launchChallengeLevel - 1) / 3
-    private fun challengeCashReward() = (750.0 * (1.0 + (launchChallengeLevel - 1) * 0.12)).toLong()
+    private fun challengeCashReward() =
+        (750.0 * (1.0 + (launchChallengeLevel - 1) * 0.12) * carIncomeMultiplier()).toLong()
     private fun challengeRepReward() = 45 + (launchChallengeLevel - 1) * 6
 
     private fun showBriefcaseOffer() {

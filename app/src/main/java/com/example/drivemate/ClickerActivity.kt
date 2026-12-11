@@ -247,23 +247,23 @@ class ClickerActivity : AppCompatActivity() {
                 rpm = if (rpm > idleRpm) max(idleRpm, rpm - 300) else idleRpm
             }
 
-            // Below 6,000 RPM normal use creates very little heat.
-            // Sustained redline, turbo and NOS increase heat; cooling upgrades
-            // reduce heat generation and improve passive cooling.
+            // Normal driving warms the engine gently, but cannot overheat it.
+            // Significant heat is generated only while the needle is in the red zone.
             val cooling = coolingLevels[activeCar]
-            val rpmLoad = ((rpm - idleRpm) / 2_000.0).coerceAtLeast(0.0)
             val turboHeat = 1.0 + turboLevels[activeCar] * 0.08 + if (now < nosUntil) 0.18 else 0.0
             val coolingFactor = (1.0 - cooling * 0.10).coerceAtLeast(0.25)
             if (rpm >= 6_000) {
-                temperature = (temperature + rpmLoad * 0.22 * turboHeat * coolingFactor).coerceAtMost(125.0)
-            } else if (rpm > idleRpm + 250) {
-                temperature = (temperature + rpmLoad * 0.025 * turboHeat * coolingFactor -
-                    (0.35 + cooling * 0.20)).coerceAtLeast(28.0)
+                val redlineLoad = ((rpm - 6_000) / 1_500.0).coerceIn(0.0, 1.0)
+                val redlineHeat = (0.25 + redlineLoad * 0.75) * turboHeat * coolingFactor
+                temperature = (temperature + redlineHeat).coerceAtMost(125.0)
             } else {
-                temperature = max(28.0, temperature - (0.75 + cooling * 0.28))
+                val normalWarmup = if (rpm > idleRpm + 250) 0.08 else 0.04
+                val passiveCooling = 0.03 + cooling * 0.025
+                temperature = (temperature + normalWarmup - passiveCooling)
+                    .coerceIn(28.0, 68.0)
             }
 
-            if (temperature >= 112) {
+            if (rpm >= 6_000 && temperature >= 112) {
                 overheated = true
                 engineOn = false
                 throttleHeld = false
@@ -357,9 +357,10 @@ class ClickerActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
         val nosActive = now < nosUntil
         val idleRpm = 900 + engineLevels[activeCar] * 35
-        val rpmGain = 220 + engineLevels[activeCar] * 10 +
-            ecuLevels[activeCar] * 6 + turboLevels[activeCar] * 10 +
-            if (nosActive) 75 else 0
+        // A single tap should nudge the revs, not throw the needle across the gauge.
+        val rpmGain = 120 + engineLevels[activeCar] * 5 +
+            ecuLevels[activeCar] * 3 + turboLevels[activeCar] * 5 +
+            if (nosActive) 40 else 0
         rpm = minOf(7_500, max(idleRpm, rpm) + rpmGain)
         lastRevAt = now
 
@@ -379,14 +380,9 @@ class ClickerActivity : AppCompatActivity() {
             repProgress -= 150L
         }
 
-        // Every tap adds heat, including on the completely stock starter car.
-        // A throttle tap adds an RPM-dependent burst of heat; better cooling dampens it.
-        val rpmRatio = (rpm / 7_500.0).coerceIn(0.0, 1.0)
-        val redlineHeat = if (rpm >= 6_000) 0.30 + rpmRatio * 0.45 else 0.025 + rpmRatio * 0.06
-        val tapHeat = redlineHeat * (1.0 + turboLevels[activeCar] * 0.08 + if (nosActive) 0.15 else 0.0)
-        val tapCoolingFactor = (1.0 - coolingLevels[activeCar] * 0.10).coerceAtLeast(0.25)
-        temperature = (temperature + tapHeat * tapCoolingFactor).coerceAtMost(125.0)
-        if (temperature >= 112) {
+        // Taps do not add artificial heat. The game loop heats the engine
+        // according to sustained RPM, with overheating possible only at redline.
+        if (rpm >= 6_000 && temperature >= 112) {
             overheated = true
             engineOn = false
             throttleHeld = false
@@ -616,7 +612,15 @@ class ClickerActivity : AppCompatActivity() {
         render()
     }
 
-    private fun randomRaidDelay() = Random.nextLong(180_000L, 300_001L)
+    private fun randomRaidDelay(): Long {
+        // Higher street reputation attracts police attention more often.
+        // At 0 REP the original 3–5 minute window is preserved; from 1,000 REP
+        // onward the interval settles at roughly 1.5–3.5 minutes.
+        val reputationReduction = rep.coerceIn(0, 1_000) * 90L
+        val minDelay = (180_000L - reputationReduction).coerceAtLeast(90_000L)
+        val maxDelay = (300_000L - reputationReduction).coerceAtLeast(minDelay + 30_000L)
+        return Random.nextLong(minDelay, maxDelay + 1L)
+    }
 
     private fun render() {
         val car = cars[activeCar]
@@ -671,7 +675,10 @@ class ClickerActivity : AppCompatActivity() {
         rpmProgress.progress = (rpm * 100 / 8_000).coerceIn(0, 100)
         rpmProgress.progressTintList = android.content.res.ColorStateList.valueOf(
             if (rpm >= 6_000) Color.rgb(255, 75, 82) else Color.rgb(0, 190, 220))
-        rpmRedZone.alpha = if (rpm >= 6_000) 0.55f else 0.28f
+        // Keep the redline zone visible at all times, not only while revving.
+        rpmRedZone.alpha = 1.0f
+        rpmRedZone.bringToFront()
+        rpmRedlineMarker.bringToFront()
         tempText.setTextColor(when {
             temperature >= 95 -> Color.rgb(255, 75, 82)
             temperature >= 75 -> Color.rgb(255, 180, 65)

@@ -104,6 +104,7 @@ class ClickerActivity : AppCompatActivity() {
     private lateinit var powerText: TextView
     private lateinit var rpmText: TextView
     private lateinit var rpmProgress: ProgressBar
+    private lateinit var nosChargeProgress: ProgressBar
     private lateinit var tempText: TextView
     private lateinit var eventText: TextView
     private lateinit var throttleButton: Button
@@ -161,6 +162,7 @@ class ClickerActivity : AppCompatActivity() {
         powerText = findViewById(R.id.powerText)
         rpmText = findViewById(R.id.rpmText)
         rpmProgress = findViewById(R.id.rpmProgress)
+        nosChargeProgress = findViewById(R.id.nosChargeProgress)
         tempText = findViewById(R.id.tempText)
         eventText = findViewById(R.id.eventText)
         throttleButton = findViewById(R.id.throttleButton)
@@ -844,8 +846,19 @@ class ClickerActivity : AppCompatActivity() {
             else -> !overheated || engineOn
         }
         nosButton.isEnabled = true
-        nosButton.text = if (System.currentTimeMillis() < nosUntil)
-            getString(R.string.ug_nos_active) else getString(R.string.ug_nos)
+        val nosNow = System.currentTimeMillis()
+        val nosActive = nosNow < nosUntil
+        nosButton.text = if (nosActive) getString(R.string.ug_nos_active) else getString(R.string.ug_nos)
+        val rechargeDuration = (nosCooldownUntil - nosUntil).coerceAtLeast(1L)
+        nosChargeProgress.progress = when {
+            nosLevels[activeCar] == 0 -> 0
+            nosActive -> 0
+            nosCooldownUntil == 0L || nosNow >= nosCooldownUntil -> 100
+            else -> (((nosNow - nosUntil).coerceAtLeast(0L) * 100L) / rechargeDuration).toInt().coerceIn(0, 100)
+        }
+        nosChargeProgress.progressTintList = android.content.res.ColorStateList.valueOf(
+            if (nosChargeProgress.progress >= 100) Color.rgb(35, 190, 215) else Color.rgb(242, 138, 50)
+        )
 
         engineUpgradeButton.text = if (engineLevels[activeCar] >= 10)
             getString(R.string.ug_engine_max) else getString(R.string.ug_engine_level,

@@ -613,12 +613,24 @@ class ClickerActivity : AppCompatActivity() {
     }
 
     private fun randomRaidDelay(): Long {
-        // Higher street reputation attracts police attention more often.
-        // At 0 REP the original 3–5 minute window is preserved; from 1,000 REP
-        // onward the interval settles at roughly 1.5–3.5 minutes.
-        val reputationReduction = rep.coerceIn(0, 1_000) * 90L
-        val minDelay = (180_000L - reputationReduction).coerceAtLeast(90_000L)
-        val maxDelay = (300_000L - reputationReduction).coerceAtLeast(minDelay + 30_000L)
+        // Police attention scales smoothly with reputation:
+        // 0 REP = ~10 min, 1,000 REP = ~5 min, 5,000+ REP = ~3 min.
+        // Each target is an average, with a random +/- 1 minute variation.
+        val averageDelay = when {
+            rep <= 1_000 -> {
+                val progress = rep.coerceAtLeast(0) / 1_000.0
+                10.0 - progress * 5.0
+            }
+            rep <= 5_000 -> {
+                val progress = (rep - 1_000) / 4_000.0
+                5.0 - progress * 2.0
+            }
+            else -> 3.0
+        }
+        val averageMillis = (averageDelay * 60_000.0).toLong()
+        val variationMillis = 60_000L
+        val minDelay = (averageMillis - variationMillis).coerceAtLeast(60_000L)
+        val maxDelay = averageMillis + variationMillis
         return Random.nextLong(minDelay, maxDelay + 1L)
     }
 

@@ -529,7 +529,7 @@ class ClickerActivity : AppCompatActivity() {
             rep += repReward
             challengeWins++
             launchChallengeResultText = getString(R.string.ug_event_challenge_won, cashReward, repReward)
-            launchChallengeLevel = (launchChallengeLevel + 1).coerceAtMost(30)
+            launchChallengeLevel = (launchChallengeLevel + 1).coerceAtMost(100_000)
         } else {
             challengeLosses++
             launchChallengeResultText = getString(R.string.ug_event_challenge_lost, challengeTargetTaps())
@@ -713,10 +713,10 @@ class ClickerActivity : AppCompatActivity() {
         else -> 5.0
     }
 
-    private fun challengeTargetTaps(): Int = 18 + ((launchChallengeLevel - 1) / 2)
-    private fun challengeDurationSeconds(): Int = (15 - ((launchChallengeLevel - 1) / 5)).coerceAtLeast(12)
-    private fun challengeCashReward(): Long = 750L + (launchChallengeLevel - 1) * 100L
-    private fun challengeRepReward(): Int = 45 + (launchChallengeLevel - 1) * 5
+    private fun challengeTargetTaps(): Int = 18 + (launchChallengeLevel - 1) * 2
+    private fun challengeDurationSeconds(): Int = 15 + (launchChallengeLevel - 1) / 3
+    private fun challengeCashReward(): Long = (750.0 * (1.0 + (launchChallengeLevel - 1) * 0.12) * carIncomeMultiplier()).toLong()
+    private fun challengeRepReward(): Int = 45 + (launchChallengeLevel - 1) * 6
 
     private fun showBriefcaseOffer() {
         if (briefcaseOfferDialogShowing || System.currentTimeMillis() < briefcaseCooldownUntil) return
@@ -933,7 +933,7 @@ class ClickerActivity : AppCompatActivity() {
             coolingLevels[i] = p.getInt("cooling_" + i, 0).coerceIn(0, 10)
         }
         if (!owned[activeCar]) activeCar = 0
-        launchChallengeLevel = p.getInt("challenge_level", 1).coerceIn(1, 30)
+        launchChallengeLevel = p.getInt("challenge_level", 1).coerceIn(1, 100_000)
         challengeWins = p.getInt("challenge_wins", 0).coerceAtLeast(0)
         challengeLosses = p.getInt("challenge_losses", 0).coerceAtLeast(0)
         totalThrottleTaps = p.getLong("total_throttle_taps", 0L).coerceAtLeast(0L)

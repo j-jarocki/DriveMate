@@ -822,7 +822,7 @@ class ClickerActivity : AppCompatActivity() {
         } else getString(R.string.ug_briefcase_take_button)
         briefcaseStatusText.text = when {
             briefcaseRaidPending -> getString(R.string.ug_briefcase_risk_active,
-                ((briefcaseRaidWindowEndsAt - now + 59_999L) / 60_000L).coerceAtLeast(0L))
+                ((briefcaseRaidWindowEndsAt - now + 999L) / 1_000L).coerceAtLeast(0L))
             briefcaseRaidTriggered -> getString(R.string.ug_briefcase_raid_triggered)
             now < briefcaseCooldownUntil && briefcaseLastRisk -> getString(R.string.ug_briefcase_risk_cleared)
             now < briefcaseCooldownUntil -> getString(R.string.ug_briefcase_clean_getaway)

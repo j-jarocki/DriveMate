@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="clicker_car_beater">BEATER</string>
-    <string name="clicker_car_street">STREET COMPACT</string>
-    <string name="clicker_car_wangan">WANGAN SPEC</string>
+    <string name="clicker_car_street">MIDNIGHT SEDAN</string>
+    <string name="clicker_car_wangan">WANGAN COUPE</string>
     <string name="clicker_car_lancer">LANCER EVO</string>
     <string name="ug_wait_patrol">Wait until the patrol leaves.</string>
     <string name="ug_overheat">OVERHEAT! Release throttle and let the engine cool.</string>

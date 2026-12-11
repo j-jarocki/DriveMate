@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="clicker_car_beater">BEATER</string>
-    <string name="clicker_car_street">MIDNIGHT SEDAN</string>
+    <string name="clicker_car_street">MIDNIGHT EXECUTIVE</string>
     <string name="clicker_car_wangan">WANGAN COUPE</string>
     <string name="clicker_car_lancer">LANCER EVO</string>
     <string name="ug_wait_patrol">Poczekaj, aż patrol odjedzie.</string>

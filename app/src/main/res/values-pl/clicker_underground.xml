@@ -8,7 +8,7 @@
     <string name="ug_overheat">PRZEGRZANIE! Puść gaz i schłodź silnik.</string>
     <string name="ug_event_challenge_won">ŚWIETNY START! +%1$d $ • +%2$d REP</string>
     <string name="ug_event_challenge_lost">NIE TYM RAZEM. Wymagane: %1$d kliknięć. Spróbuj ponownie.</string>
-    <string name="ug_raid_warning">POLICJA NADJEŻDŻA! ZGAŚ SILNIK — MASZ 6 SEKUND!</string>
+    <string name="ug_raid_warning">NALOT! ZGAŚ SILNIK — 3 SEKUNDY!</string>
     <string name="ug_raid_engine_off">SILNIK ZGASZONY — NIE RUSZAJ SIĘ, CZEKAJ NA PATROL</string>
     <string name="ug_raid_failed">WPADEK! Patrol Cię złapał.</string>
     <string name="ug_raid_failed_detail">STRATA: -%1$d $ GOTÓWKI\nSTRATA: -%2$d REP\nUtracono 50%% gotówki i 15%% reputacji.</string>
@@ -87,9 +87,12 @@
     <string name="ug_briefcase_take_button">ZGARNIJ WALIZKĘ</string>
     <string name="ug_briefcase_cooldown_button">KOLEJNA WALIZKA ZA %1$d MIN</string>
     <string name="ug_briefcase_taken">WALIZKA ZGARNIĘTA: +%1$d $</string>
-    <string name="ug_briefcase_help">W walizce jest 2 500–4 000 $. Jest 70 procent szans, że policja namierzy Cię w ciągu następnej minuty. Jeśli dojdzie do nalotu, zgaś silnik w 6 sekund.</string>
+    <string name="ug_briefcase_help">Wpadła okazja na szybką gotówkę.</string>
     <string name="ug_briefcase_risk_active">POLICJA MOŻE WPAŚĆ! Ryzyko aktywne jeszcze przez %1$d s. Bądź gotowy zgasić silnik.</string>
     <string name="ug_briefcase_risk_cleared">Wyszedłeś z tego cało. Patrol nie namierzył walizki.</string>
     <string name="ug_briefcase_raid_triggered">Policja namierzyła walizkę. Przetrwaj nalot i przeczekaj patrol.</string>
     <string name="ug_briefcase_clean_getaway">Gotówka zabezpieczona. Tym razem bez nalotu.</string>
+    <string name="ug_briefcase_offer">Ktoś zostawił walizkę z gotówką. Bierzesz?</string>
+    <string name="ug_briefcase_leave">ODPUŚĆ</string>
+    <string name="ug_briefcase_take">ZGARNIJ</string>
 </resources>

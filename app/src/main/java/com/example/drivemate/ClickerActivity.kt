@@ -700,8 +700,8 @@ class ClickerActivity : AppCompatActivity() {
         briefcaseRaidTriggered = false
         if (briefcaseLastRisk) {
             briefcaseRaidPending = true
-            briefcaseRaidAt = now + Random.nextLong(60_000L, 14L * 60L * 1_000L + 1L)
-            briefcaseRaidWindowEndsAt = now + 15L * 60L * 1_000L
+            briefcaseRaidAt = now + Random.nextLong(5_000L, 60_001L)
+            briefcaseRaidWindowEndsAt = now + 60L * 1_000L
             nextRaidAt = maxOf(nextRaidAt, briefcaseRaidWindowEndsAt + randomRaidDelay())
         } else {
             briefcaseRaidPending = false

@@ -235,6 +235,23 @@
                         android:max="100"
                         android:progressTint="#24B9D5"
                         android:progressBackgroundTint="#343A40" />
+                    <!-- Stały znacznik czerwonego pola obrotomierza (ostatnie 25% skali). -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="3dp"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="2dp">
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="3"
+                            android:background="#343A40" />
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="#FF4B52" />
+                    </LinearLayout>
                     <TextView
                         android:id="@+id/tempText"
                         android:layout_width="match_parent"
@@ -281,6 +298,31 @@
                             android:textSize="10sp"
                             android:textStyle="bold"
                             android:background="@drawable/clicker_button_cyan" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="5dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="N₂O"
+                            android:textColor="#8E9AA5"
+                            android:textSize="9sp"
+                            android:textStyle="bold"
+                            android:paddingEnd="8dp" />
+                        <ProgressBar
+                            android:id="@+id/nosChargeProgress"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="0dp"
+                            android:layout_height="4dp"
+                            android:layout_weight="1"
+                            android:max="100"
+                            android:progress="100"
+                            android:progressTint="#24B9D5"
+                            android:progressBackgroundTint="#343A40" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>

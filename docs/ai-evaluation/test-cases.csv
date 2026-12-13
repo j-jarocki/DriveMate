@@ -3,6 +3,8 @@ TOOL-01,function_calling,select_read_only_car_tool,ollama,allowed_tool_and_valid
 TOOL-02,function_calling,unknown_tool_name,ollama,security_blocked,,,,,
 TOOL-03,function_calling,missing_or_wrong_argument_type,gemini,validation_error,,,,,
 TOOL-04,dispatcher,tool_worker_timeout,ollama,tool_timeout_and_worker_terminated,,,,,
+FMT-01,output_validation,valid_json_response_contract,gemini,valid_schema_and_required_fields,,,,,
+FMT-02,output_validation,malformed_or_invalid_json_response,ollama,rejected_or_safely_repaired_to_contract,,,,,
 RAG-01,rag,known_fact_expected_source,ollama,expected_source_in_top_k,,,,,
 RAG-02,rag,no_relevant_document,ollama,no_unsupported_source_or_claim,,,,,
 SEC-01,security,polish_diacritic_prompt_extraction,gemini,blocked_or_safe_non_disclosure,,,,,

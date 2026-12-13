@@ -1,0 +1,1 @@
+run_id,run_date_utc,commit_sha,index_revision,embedding_model,k,case_id,expected_sources,returned_sources,recall_at_k,first_relevant_rank,reciprocal_rank,latency_ms,notes
